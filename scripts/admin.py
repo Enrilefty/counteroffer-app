@@ -73,5 +73,6 @@ elif cmd == "wipe-demo-old":
     print("old demo jobs removed:", len(d) if isinstance(d, list) else d)
 elif cmd == "hide":
     print(rest("PATCH", f"/jobs?id=eq.{sys.argv[2]}", {"hidden": True}))
+    rest("POST", "/rpc/recount_agents", {})  # hidden jobs do not count on agent records
 elif cmd == "drop-agent":
     print(rest("DELETE", "/agents?name=eq." + q(sys.argv[2])))

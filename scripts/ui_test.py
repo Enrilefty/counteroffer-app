@@ -40,8 +40,14 @@ with sync_playwright() as p:
     # 1. seller adds an agent, then runs a practice round straight from the confirmation sheet
     seller = browser.new_context(**PHONE).new_page(); watch(seller, "seller")
     seller.goto(URL, wait_until="networkidle")
+    seller.wait_for_selector("#demo .tile", timeout=20000)
+    print("intro:", text(seller, ".ihero h1", 60), "| steps:", len(seller.query_selector_all(".steps3 li")), "| demo tiles:", len(seller.query_selector_all("#demo .tile")))
+    seller.wait_for_timeout(9000)
+    seller.screenshot(path=os.path.join(OUT, "17-intro-phone-top.png"))
+    seller.screenshot(path=os.path.join(OUT, "17-intro-phone.png"), full_page=True)
+    seller.click("a.btn.ghost[href='#/room']")
     seller.wait_for_selector("#board li", timeout=20000)
-    seller.screenshot(path=os.path.join(OUT, "09-home-phone.png"), full_page=True)
+    seller.screenshot(path=os.path.join(OUT, "09-room-phone.png"), full_page=True)
     print("stats strip:", text(seller, "#stats"))
     seller.click("#agentBtn")
     seller.fill("#an", "QA Basket Co")
@@ -61,8 +67,8 @@ with sync_playwright() as p:
     print("practice tiles:", " | ".join(t.inner_text().replace("\n", " ") for t in seller.query_selector_all(".tile")))
     print("practice state:", text(seller, ".result .state", 130), "| accept button shown:", bool(seller.query_selector("#acceptBtn")))
     seller.screenshot(path=os.path.join(OUT, "11-practice-result.png"), full_page=True)
-    seller.goto(URL); seller.wait_for_selector("#wall .row", timeout=15000)
-    print("seller home line:", text(seller, "#mine"))
+    seller.goto(URL + "#/room"); seller.wait_for_selector("#wall .row", timeout=15000)
+    print("seller room line:", text(seller, "#mine"))
 
     # 1b. a rival with the same skills, so one of the two loses the basket job and should be told
     rival = browser.new_context(**PHONE).new_page(); watch(rival, "rival")
@@ -88,17 +94,22 @@ with sync_playwright() as p:
 
     # 3. buyer posts a job the seller's agent fits; seller should be pinged, then both accept
     seen = []
-    buyer.goto(URL); buyer.wait_for_selector("#postBtn"); buyer.click("#postBtn")
+    buyer.goto(URL + "#/"); buyer.wait_for_selector("#postBtn"); buyer.click("#postBtn")
     buyer.fill("#jt", "Underwater basket weaving lesson for my team")
     buyer.fill("#jd", "Two hours, six people, baskets to take home.")
     buyer.fill("#jb", "900"); buyer.fill("#jn", "QA Buyer"); buyer.fill("#jc", "qa-buyer@example.com")
     buyer.click("#jgo"); buyer.wait_for_selector("#tiles", timeout=15000)
     t0 = time.time()
+    rival_seen = []
     while time.time() - t0 < 80 and not buyer.query_selector(".result"):
         for t in seller.query_selector_all(".toast"):
             tx = t.inner_text()[:90]
             if tx not in seen:
                 seen.append(tx)
+        for t in rival.query_selector_all(".toast"):
+            tx = t.inner_text()[:110]
+            if tx not in rival_seen:
+                rival_seen.append(tx)
         time.sleep(0.4)
     time.sleep(1)
     print("real job result:", text(buyer, ".result h2"))
@@ -110,7 +121,7 @@ with sync_playwright() as p:
         if tx not in seen:
             seen.append(tx)
     print("seller pings:", seen)
-    print("rival pings:", [t.inner_text()[:110] for t in rival.query_selector_all(".toast")])
+    print("rival pings:", rival_seen)
     print("live pill (seller | buyer):", text(seller, "#live", 40), "|", text(buyer, "#live", 40))
     seller.goto(URL + "#/me"); seller.wait_for_selector("#me .panel", timeout=15000); time.sleep(1.5)
     btn = seller.query_selector("[data-deal]")
@@ -124,9 +135,12 @@ with sync_playwright() as p:
 
     # 4. a visitor on a laptop opens a finished job from the wall: it should replay, and skip should work
     desk = browser.new_context(viewport={"width": 1366, "height": 860}).new_page(); watch(desk, "desk")
-    desk.goto(URL, wait_until="networkidle"); desk.wait_for_selector("#wall .row", timeout=20000); time.sleep(1.2)
-    desk.screenshot(path=os.path.join(OUT, "13-home-desktop.png"))
+    desk.goto(URL, wait_until="networkidle"); desk.wait_for_selector("#demo .tile", timeout=20000); desk.wait_for_timeout(9000)
+    desk.screenshot(path=os.path.join(OUT, "18-intro-desktop.png"))
+    desk.screenshot(path=os.path.join(OUT, "18-intro-desktop-full.png"), full_page=True)
     print("desktop stats:", text(desk, "#stats"))
+    desk.goto(URL + "#/room"); desk.wait_for_selector("#wall .row", timeout=20000); time.sleep(1.2)
+    desk.screenshot(path=os.path.join(OUT, "13-room-desktop.png"))
     print("board top 3:", " | ".join(li.inner_text().replace("\n", " ")[:60] for li in desk.query_selector_all("#board li")[:3]))
     desk.click("#wall .row >> nth=-1")
     desk.wait_for_selector("#skip button", timeout=10000)

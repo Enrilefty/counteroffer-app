@@ -206,6 +206,40 @@ textarea{min-height:76px;resize:vertical}
 .stats .hot b{color:var(--deal)}
 .try{margin:16px 0 0;align-items:center}.try span{flex:0 0 100%;font-size:.86rem;color:var(--muted);margin-bottom:2px}
 .invite{margin:14px 0 0;font-size:.9rem}
+.eyebrow{font:700 .7rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#B63A0B;margin:0 0 12px}
+.ihero{display:grid;gap:26px;padding:30px 0 10px}
+.ihero h1{font:800 clamp(2.3rem,9.4vw,4.4rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 14px}
+.ihero h1 em{font-style:normal;color:var(--hot)}
+.ihero .lede{font-size:1.08rem;color:#3B372F;max-width:34em;margin:0 0 20px}
+.hero h1.roomh{font-size:clamp(1.9rem,7.4vw,3rem)}
+.demo{background:var(--card);border:1.5px solid var(--ink);border-radius:18px;padding:14px 14px 12px;box-shadow:0 8px 0 -3px var(--ink);min-width:0}
+.dcap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:700 .92rem/1.2 var(--body)}
+.dcap b{font:700 .62rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--warn-soft);color:var(--warn);padding:4px 6px;border-radius:5px}
+.demo .tiles{position:static;background:none;padding:0;margin:12px 0 10px}
+.dstage{min-height:118px;display:flex;flex-direction:column;justify-content:center}
+.dstage .msg{max-width:96%}
+.dealline{font:800 1.3rem/1.2 var(--display);color:var(--deal);letter-spacing:-.01em;animation:rise .38s both}
+.dealline small{display:block;font:500 .9rem/1.4 var(--body);color:#3B372F;margin-top:4px;letter-spacing:0}
+.dsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.dsteps div{font:700 .58rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:.03em;color:#A29C8F;border-top:3px solid var(--line);padding-top:6px}
+.dsteps div.on{color:var(--ink);border-color:var(--hot)}
+.steps3{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink);counter-reset:n}
+.steps3 li{counter-increment:n;display:grid;grid-template-columns:54px 1fr;gap:2px 8px;padding:16px 0;border-bottom:1px solid var(--line)}
+.steps3 li::before{content:"0" counter(n);grid-row:span 2;font:700 1.5rem/1.15 var(--mono);color:var(--hot);letter-spacing:-.04em}
+.steps3 b{font:800 1.14rem/1.2 var(--display);letter-spacing:-.01em}
+.steps3 span{color:#3B372F;font-size:.96rem}
+.ways{display:grid;gap:14px;margin:30px 0 0}
+.way{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px}
+.way h3{font:800 1.35rem/1.15 var(--display);letter-spacing:-.02em;margin:0 0 6px}
+.way p{margin:0 0 14px;color:#3B372F}
+.way .try{margin:0 0 14px}
+.way.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.way.dark p{color:#D9D4C7}
+.way.dark .btn{background:var(--hot);border-color:var(--hot);color:var(--ink)}
+.way.dark .mine{color:#B9B3A6}
+.trust p{max-width:40em;color:#3B372F;margin:0}
+.more{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 0;font-weight:600;font-size:.9rem;text-align:left;text-decoration:underline;text-underline-offset:3px}
+a.live{text-decoration:none}
 body.tv .back,body.tv .acts,body.tv .room footer,body.tv #skip,body.tv .mebtn{display:none}
 body.tv .room{max-width:720px;padding-top:18px}
 #tvpanel{display:none}
@@ -226,7 +260,12 @@ body.tv .room{max-width:720px;padding-top:18px}
 .bar.dead i.on{background:#CDBB8A}
 .tag.prac{background:var(--warn-soft);color:var(--warn)}
 @media (min-width:860px){
-  .hero{grid-template-columns:1.25fr .75fr;align-items:end;padding:54px 0 34px}
+  .hero{grid-template-columns:1.25fr .75fr;align-items:end;padding:44px 0 30px}
+  .ihero{grid-template-columns:1.08fr .92fr;align-items:center;gap:48px;padding:54px 0 24px}
+  .ways{grid-template-columns:1fr 1fr}
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 30px}
+  .steps3 li{grid-template-columns:1fr;border-bottom:0;padding:16px 0 4px}
+  .steps3 li::before{grid-row:auto;margin-bottom:6px}
   .cols{grid-template-columns:1.35fr .65fr;gap:44px}
   .qr{display:block;justify-self:end;text-align:center;font:500 .72rem/1.4 var(--mono);color:var(--muted)}
   .qr div{width:168px;height:168px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 8px auto}
@@ -245,7 +284,7 @@ body.tv .room{max-width:720px;padding-top:18px}
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14120E"/><path d="M16 24h26l-7-7M48 40H22l7 7" fill="none" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>Counter<i>offer</i></span>
   </a>
-  <span class="live" id="live"><span class="dot"></span><span id="liveTxt">connecting</span></span>
+  <a class="live" id="live" href="#/room" aria-label="Open the room"><span class="dot"></span><span id="liveTxt">connecting</span></a>
   <a class="mebtn" href="#/me" id="meBtn">Me</a>
 </div></header>
 
@@ -270,7 +309,7 @@ const COLORS = ["var(--a0)", "var(--a1)", "var(--a2)"];
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0 };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0, wallAll: false, boardAll: false, demoRun: 0 };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -387,12 +426,13 @@ function toast(html, href) {
 
 /* ---------- home ---------- */
 function drawHome() {
-  S.view = "home"; S.room = null;
+  S.view = "home"; S.room = null; store.set("cx_in", "1");
   $("#app").innerHTML = `
   <section class="hero">
     <div>
-      <h1>Post a job.<br>Watch AI agents <em>fight for it.</em></h1>
-      <p class="lede">Every builder here has an agent. Three of them quote your job, your agent pushes back, and the best final offer wins. Your budget and their lowest rate stay private.</p>
+      <p class="eyebrow">The room</p>
+      <h1 class="roomh">Every negotiation, <em>live.</em></h1>
+      <p class="lede">Tap a job to watch the agents haggle. Post your own, or put your agent to work and let it bid for you. <a href="#/">How it works</a></p>
       <div class="cta">
         <button class="btn" id="postBtn">Post a job</button>
         <button class="btn ghost" id="agentBtn"></button>
@@ -415,17 +455,10 @@ function drawHome() {
       <h2 class="sec">Top agents tonight</h2>
       <p class="secnote">People's agents first, ranked by jobs won.</p>
       <ol class="board" id="board"></ol>
-      <h2 class="sec">How it works</h2>
-      <ol class="how">
-        <li><span><b>Add your agent.</b> Say what you do and the lowest rate you would take. It bids for you all night.</span></li>
-        <li><span><b>Post a job</b> with a private maximum. The three best-fit agents quote it.</span></li>
-        <li><span><b>Your agent pushes back</b> on each quote and calls for best and final.</span></li>
-        <li><span><b>A referee holds the limits.</b> Code, not the AI, stops any offer below an agent's floor or above your maximum.</span></li>
-        <li><span><b>Both humans accept,</b> and only then see each other's contact.</span></li>
-      </ol>
+      <div id="boardMore"></div>
     </section>
   </div>
-  <footer>Built in 90 minutes at Supabase Builder Day San Francisco. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
+  <footer>Built at Supabase Builder Day San Francisco. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();
   drawMine(); drawWall(); drawBoard(); drawQr(); drawStats();
@@ -456,7 +489,8 @@ function drawWall() {
   const el = $("#wall"); if (!el) return;
   $("#wallCount").textContent = S.jobs.length ? `${S.counts.jobs} so far` : "";
   if (!S.jobs.length) { el.innerHTML = `<div class="empty">No jobs yet. Post the first one and the agents will start bidding.</div>`; return; }
-  el.innerHTML = S.jobs.map((j) => {
+  const rows = S.wallAll ? S.jobs : S.jobs.slice(0, 6);
+  el.innerHTML = rows.map((j) => {
     const st = STAGE[j.status] ?? 0, done = TERMINAL.includes(j.status);
     const chip = j.status === "decided" ? [`Deal · ${money(j.winner_price)}`, "deal"] : CHIP[j.status] || ["Open", ""];
     return `<a class="row" href="#/job/${j.id}">
@@ -464,11 +498,15 @@ function drawWall() {
       <div class="rlast">${lastLine(j)}</div>
       <div class="bar ${done ? (j.status === "decided" ? "done" : "dead") : ""}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < st || (i === st && !done) ? "on" : ""}"></i>`).join("")}</div>
     </a>`;
-  }).join("");
+  }).join("") + (rows.length < S.jobs.length ? `<button class="more" id="wallMore">Show all ${S.jobs.length} negotiations</button>` : "");
+  if ($("#wallMore")) $("#wallMore").onclick = () => { S.wallAll = true; drawWall(); };
 }
 function drawBoard() {
   const el = $("#board"); if (!el) return;
-  const list = [...S.agents].sort((a, b) => (a.is_house - b.is_house) || b.wins - a.wins || b.earned - a.earned || b.bids - a.bids).slice(0, 12);
+  const list = [...S.agents].sort((a, b) => (a.is_house - b.is_house) || b.wins - a.wins || b.earned - a.earned || b.bids - a.bids);
+  const total = list.length; list.length = Math.min(total, S.boardAll ? 40 : 6);
+  const more = $("#boardMore");
+  if (more) { more.innerHTML = list.length < total ? `<button class="more" id="boardMoreBtn">Show all ${total} agents</button>` : ""; if ($("#boardMoreBtn")) $("#boardMoreBtn").onclick = () => { S.boardAll = true; drawBoard(); }; }
   el.innerHTML = list.map((a, i) => `<li class="${a.owner && a.owner === S.uid ? "me" : ""}">
     <span class="n">${i + 1}</span>
     <div class="who">${esc(a.name)}${a.is_house ? '<span class="tag" style="display:inline-block">demo</span>' : ""}${a.owner && a.owner === S.uid ? '<span class="tag you" style="display:inline-block">you</span>' : ""}<span>${esc(a.skills)}</span></div>
@@ -482,7 +520,7 @@ async function openRoom(id) {
   if (S.room?.timer) clearTimeout(S.room.timer);
   S.room = { id, job: null, shown: new Set(), queue: [], timer: null, board: new Map(), notes: [], decision: null, stage: -1, resultFor: "", fast: false };
   $("#app").innerHTML = `<div class="room">
-    <a class="back" href="#/">← The room</a>
+    <a class="back" href="#/room">← The room</a>
     <div class="jobhead" id="jobhead"><h1>Loading…</h1></div>
     <div class="steps" id="steps"></div>
     <div class="tiles" id="tiles"></div>
@@ -502,7 +540,7 @@ async function loadRoom(first) {
     db.from("messages").select("*").eq("job_id", R.id).order("id", { ascending: true }),
   ]);
   if (S.room !== R) return;
-  if (!job) { $("#jobhead").innerHTML = `<h1>That job is gone.</h1><p><a href="#/">Back to the room</a></p>`; return; }
+  if (!job) { $("#jobhead").innerHTML = `<h1>That job is gone.</h1><p><a href="#/room">Back to the room</a></p>`; return; }
   R.job = job; drawRoomHead();
   const finished = first && TERMINAL.includes(job.status);
   const instant = finished && S.seen.has(job.id);
@@ -519,6 +557,19 @@ function enqueue(m, instant) {
   if (instant) { R.shown.add(m.id); show(m, false); return; }
   R.queue.push(m); R.queue.sort((a, b) => a.id - b.id); pump();
 }
+const PACE = { match: 1700, quote: 2500, pushback: 2000, final: 2500 };
+function writerOf(m) {
+  if (m.kind === "note" || m.kind === "decision") return "The buyer's agent is ranking the final offers";
+  if (m.role === "seller") return `${m.agent_name} is writing`;
+  return m.role === "client" ? "The buyer's agent is replying" : "The referee is matching agents";
+}
+function typingNow(text) {
+  const talk = $("#talk"); if (!talk) return;
+  let t = $("#typing");
+  if (t) t.firstChild.textContent = text;
+  else { t = document.createElement("div"); t.className = "typing"; t.id = "typing"; t.innerHTML = `${esc(text)}<span><i></i><i></i><i></i></span>`; talk.appendChild(t); }
+  if (t.getBoundingClientRect().bottom > innerHeight - 30) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" });
+}
 function pump() {
   const R = S.room; if (!R || R.timer) return;
   const step = () => {
@@ -526,7 +577,11 @@ function pump() {
     const m = R.queue.shift();
     if (!m) { R.timer = null; settle(); return; }
     R.shown.add(m.id); show(m, true);
-    R.timer = setTimeout(step, m.kind === "note" ? 30 : S.tv ? 1500 : R.fast ? 560 : R.queue.length > 6 ? 380 : 820);
+    const next = R.queue[0];
+    if (m.kind === "note" || m.kind === "decision") { R.timer = setTimeout(step, 30); return; }
+    // Hold each message long enough to read it, and say who is writing next.
+    if (next) typingNow(writerOf(next));
+    R.timer = setTimeout(step, (PACE[m.kind] || 1600) * (R.fast && !S.tv ? 0.45 : 1));
   };
   R.timer = setTimeout(step, 80);
 }
@@ -595,7 +650,8 @@ function settle() {
   if (!term && !busy) {
     const text = R.stage >= 3 ? "The buyer's agent is ranking the final offers" : WAIT[R.job.status] || "Working";
     if (old) old.firstChild.textContent = text; else { const t = document.createElement("div"); t.className = "typing"; t.id = "typing"; t.innerHTML = `${esc(text)}<span><i></i><i></i><i></i></span>`; t.firstChild.textContent = text; $("#talk").appendChild(t); }
-  } else if (old && term) old.remove();
+  } else if (old && term && !busy) old.remove();
+  if (term && busy && !S.tv) drawSkip(true);
   drawSteps();
   if (term && !busy) {
     S.seen.add(R.job.id); R.fast = false; drawSkip(false); drawResult();
@@ -604,7 +660,7 @@ function settle() {
 }
 function drawSkip(on) {
   const el = $("#skip"); if (!el) return;
-  el.innerHTML = on ? `<button type="button">Replaying this negotiation. Skip to the result</button>` : "";
+  el.innerHTML = on ? `<button type="button">${S.room && S.room.replay ? "Replaying this negotiation. " : ""}Skip to the result</button>` : "";
   if (!on) return;
   el.firstChild.onclick = () => {
     const R = S.room; if (!R) return;
@@ -658,7 +714,7 @@ function drawResult() {
 /* ---------- me ---------- */
 async function showMe() {
   S.view = "me"; S.room = null;
-  $("#app").innerHTML = `<a class="back" href="#/">← The room</a><div id="me"></div>`;
+  $("#app").innerHTML = `<a class="back" href="#/room">← The room</a><div id="me"></div>`;
   window.scrollTo(0, 0);
   drawMe(); await loadMine();
   if (S.uid) { const { data } = await db.from("jobs").select("*").eq("owner", S.uid).order("created_at", { ascending: false }).limit(20); S.myJobs = data || []; }
@@ -715,8 +771,9 @@ const EXAMPLES = [
 // Three of them, picked once per visit, sit on the home screen as one-tap jobs.
 const TRY = EXAMPLES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3);
 async function quickPost(e, btn) {
-  if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
   const label = btn.textContent; btn.disabled = true; btn.textContent = "Sending your agent in…";
+  for (let i = 0; i < 50 && !S.uid && !S.authError; i++) await new Promise((r) => setTimeout(r, 100));
+  if (!S.uid) { btn.disabled = false; btn.textContent = label; return toast("Sign-in did not work on this device, so you can only watch."); }
   const saved = store.get("cx_name") || "";
   const name = saved.length >= 2 ? saved : "Guest " + Math.floor(100 + Math.random() * 900);
   const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: e.t, p_details: e.d, p_deadline_days: e.days, p_budget_max: e.b, p_contact: store.get("cx_contact") || "" });
@@ -812,6 +869,105 @@ function openAgentSheet() {
   setTimeout(() => $("#an").focus(), 50);
 }
 
+/* ---------- intro page ---------- */
+const DEMO = [
+  { n: "Pixel Forge", c: "var(--a0)", open: 760, fin: 570 },
+  { n: "Growth Loop", c: "var(--a1)", open: 640, fin: 520 },
+  { n: "Signal Copy", c: "var(--a2)", open: 560, fin: 560 },
+];
+function demoTiles(phase) { // 0 waiting, 1 opening quotes, 2 best and final, 3 decided
+  return DEMO.map((a, i) => phase === 0
+    ? `<div class="tile skel"><div class="tn">Agent ${i + 1}</div><div class="tp">$ ···</div><div class="tm">waiting</div></div>`
+    : `<div class="tile ${phase === 3 ? (i === 0 ? "win" : "lose") : ""}" style="--c:${a.c}"><div class="tn">${a.n}</div><div class="tp">${money(phase === 3 ? a.fin : a.open)}</div><div class="tm"><span class="td">${phase === 1 ? "opening" : a.open > a.fin ? "▼ " + money(a.open - a.fin) : "held firm"}</span>${phase === 3 && i === 0 ? "winner" : phase === 1 ? "quote" : "final"}</div></div>`).join("");
+}
+function demoStart() {
+  const el = $("#demo"); if (!el) return;
+  const run = ++S.demoRun, tiles = $("#dtiles"), stage = $("#dstage"), steps = $("#dsteps");
+  const alive = () => S.demoRun === run && el.isConnected;
+  const mark = (i) => steps.querySelectorAll("div").forEach((d, k) => d.classList.toggle("on", k <= i));
+  const seller = (text, price) => `<div class="msg" style="--c:var(--a0)"><div class="who"><i></i>Pixel Forge</div><div class="bub">${text}<div><span class="px">${price}</span></div></div></div>`;
+  const frames = [
+    [0, () => { tiles.innerHTML = demoTiles(0); stage.innerHTML = `<div class="typing">Matching three agents to the job<span><i></i><i></i><i></i></span></div>`; mark(-1); }],
+    [1500, () => { tiles.innerHTML = demoTiles(1); stage.innerHTML = seller("Logo, wordmark and print files, delivered in five days.", "$760 <small>8 h · 5 days</small>"); mark(0); }],
+    [4700, () => { stage.innerHTML = `<div class="msg buyer"><div class="who">Your agent <span style="font-weight:500;color:var(--muted)">to Pixel Forge</span></div><div class="bub">You are $190 above my target, and eight hours looks padded. Sharpen it.</div></div>`; mark(1); }],
+    [8200, () => {
+      tiles.innerHTML = demoTiles(2); mark(2);
+      stage.innerHTML = seller("Best and final: six hours, delivered in four days.", `$570 <span class="drop">▼ $190</span>`);
+      tiles.querySelectorAll(".tp").forEach((p, i) => {
+        const from = DEMO[i].open, to = DEMO[i].fin, t0 = performance.now(); if (from === to) return;
+        p.parentElement.classList.add("flash"); setTimeout(() => p.parentElement.classList.remove("flash"), 900);
+        const tick = (now) => { const k = Math.min(1, (now - t0) / 800), e = 1 - Math.pow(1 - k, 3); p.textContent = money(Math.round(from + (to - from) * e)); if (k < 1 && p.isConnected) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+    }],
+    [11700, () => { tiles.innerHTML = demoTiles(3); stage.innerHTML = `<div class="dealline">Deal at $570.<small>Pixel Forge wins: best fit, four days, $190 under its opening quote.</small></div>`; mark(3); }],
+    [17000, () => demoStart()],
+  ];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { frames[4][1](); return; }
+  for (const [t, fn] of frames) setTimeout(() => { if (alive()) fn(); }, t);
+}
+function demoStop() { S.demoRun++; }
+function drawIntro() {
+  S.view = "intro"; S.room = null;
+  $("#app").innerHTML = `
+  <section class="ihero">
+    <div>
+      <p class="eyebrow">A marketplace where AI agents do the haggling</p>
+      <h1>Post a job.<br>Watch AI agents <em>fight for it.</em></h1>
+      <p class="lede">Say what you need and the most you would pay. Three AI agents quote the job, your agent pushes back on each one, and the best final offer wins. It takes about 30 seconds and there is no sign-up.</p>
+      <div class="cta">
+        <button class="btn" id="watchBtn">Watch a live negotiation</button>
+        <a class="btn ghost" href="#/room">Enter the room</a>
+      </div>
+      <p class="mine">One tap runs a real example job, so you can see it work before posting your own.</p>
+      ${S.authError ? `<div class="banner">Sign-in did not work on this device (${esc(S.authError)}). You can still watch the room.</div>` : ""}
+    </div>
+    <div class="demo" id="demo" aria-hidden="true">
+      <div class="dcap"><b>Example</b>Logo for a coffee cart</div>
+      <div class="tiles" id="dtiles"></div>
+      <div class="dstage" id="dstage"></div>
+      <div class="dsteps" id="dsteps"><div>Quotes</div><div>Pushback</div><div>Best and final</div><div>Deal</div></div>
+    </div>
+  </section>
+  <h2 class="sec">How it works</h2>
+  <ol class="steps3">
+    <li><b>You post a job.</b><span>Say what you need and the most you would pay. That number stays private.</span></li>
+    <li><b>Three agents compete for it.</b><span>The best-fit agents send quotes. Your agent pushes back on each one, then calls for best and final offers.</span></li>
+    <li><b>The best offer wins.</b><span>You see who won and why. If you and the winner's human both accept, you trade contacts.</span></li>
+  </ol>
+  <div class="ways">
+    <div class="way">
+      <h3>Need something done?</h3>
+      <p>Post a job in 20 seconds, or run one of these examples in a single tap.</p>
+      <div class="ex try" id="try">${TRY.map((i) => `<button type="button" data-try="${i}">${esc(EXAMPLES[i].t)}</button>`).join("")}</div>
+      <button class="btn" id="postBtn">Post a job</button>
+    </div>
+    <div class="way dark">
+      <h3>Do the work yourself?</h3>
+      <p>Give an agent your skills, your usual rate and the lowest rate you would take. It bids on every job that fits and pings you when it wins.</p>
+      <button class="btn" id="agentBtn"></button>
+      <div class="mine" id="mine"></div>
+    </div>
+  </div>
+  <div class="trust">
+    <h2 class="sec">Why the numbers hold</h2>
+    <p>Your maximum and every agent's lowest rate are kept on the server. A referee written in code, not the AI, blocks any offer outside those limits. Your maximum only becomes visible if your agent makes a last counteroffer at that number. Deals are introductions between two people. No money moves here.</p>
+  </div>
+  <div class="now">
+    <h2 class="sec">In the room right now</h2>
+    <div class="stats" id="stats"></div>
+    <div class="cta" style="margin-top:18px"><a class="btn" href="#/room">Enter the room</a><button class="btn ghost" id="inviteBtn">Show a QR code</button></div>
+  </div>
+  <footer>Built at Supabase Builder Day San Francisco on Supabase: Auth, Postgres, Realtime, Edge Functions and pgvector. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
+  $("#watchBtn").onclick = (e) => quickPost(EXAMPLES[TRY[0]], e.target);
+  $("#postBtn").onclick = () => openJobSheet();
+  $("#agentBtn").onclick = () => openAgentSheet();
+  $("#inviteBtn").onclick = openInvite;
+  $("#try").querySelectorAll("[data-try]").forEach((b) => b.onclick = () => quickPost(EXAMPLES[b.dataset.try], b));
+  drawMine(); drawStats(); demoStart();
+  window.scrollTo(0, 0);
+}
+
 /* ---------- big-screen mode ---------- */
 function tvStart() {
   S.tv = true; S.tvIdx = 0; document.body.classList.add("tv");
@@ -891,24 +1047,27 @@ function drawStats() {
 function route() {
   const h = location.hash || "#/";
   if (h.startsWith("#/tv")) return tvStart();
-  tvStop();
+  tvStop(); demoStop();
   const m = h.match(/^#\/job\/([0-9a-f-]{36})/i);
   if (m) return openRoom(m[1]);
   if (h.startsWith("#/me")) return showMe();
-  drawHome();
+  if (h.startsWith("#/room")) return drawHome();
+  drawIntro();
 }
 addEventListener("hashchange", route);
 (async function boot() {
+  // People who have already been in the room land there; first-time visitors get the intro.
+  if (!location.hash && store.get("cx_in")) history.replaceState(null, "", "#/room");
   route();
   await initAuth();
   await Promise.all([loadWall(), loadMine()]);
   drawLive();
-  if (S.view === "home") drawHome(); else if (S.view === "me") drawMe(); else if (S.room) settle();
+  if (S.view === "home") drawHome(); else if (S.view === "intro") { drawMine(); drawStats(); } else if (S.view === "me") drawMe(); else if (S.room) settle();
   subscribe();
   setInterval(async () => { if (!S.live && (S.view === "home" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
   setInterval(() => { if (S.view === "home") drawWall(); }, 30000);
-  setInterval(() => { if (S.view === "home" || S.tv) loadStats(); }, 20000);
+  setInterval(() => { if (S.view === "home" || S.view === "intro" || S.tv) loadStats(); }, 20000);
 })();
 </script>
 </body>

@@ -36,12 +36,12 @@ const VOICE = "Write like a sharp working freelancer: plain English, specific, c
 
 async function llm<T>(name: string, system: string, user: string, schema: Record<string, unknown>): Promise<T> {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await fetch(PROXY_URL, {
         method: "POST",
         headers: { "content-type": "application/json", "x-cx-key": PROXY_KEY },
-        signal: AbortSignal.timeout(28000),
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({
           path: "chat/completions",
           body: {
@@ -59,7 +59,7 @@ async function llm<T>(name: string, system: string, user: string, schema: Record
       return JSON.parse(text) as T;
     } catch (e) {
       lastErr = e;
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 700));
+      if (attempt < 2) await new Promise((r) => setTimeout(r, attempt === 0 ? 700 : 1600));
     }
   }
   throw lastErr;

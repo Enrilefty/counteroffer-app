@@ -1,5 +1,6 @@
 """End-to-end check against the live project: sign in anonymously, post a job, run the
-negotiation, print the transcript with timings. Usage: e2e.py "<title>" <budget> [details]"""
+negotiation, print the transcript with timings. Usage: e2e.py "<title>" <budget> [details] [priority]
+A budget of 0 posts the job with no maximum."""
 import json
 import sys
 import time
@@ -26,6 +27,9 @@ def http(method, path, body=None, token=None, timeout=40):
 title = sys.argv[1] if len(sys.argv) > 1 else "Landing page for a dog-walking app"
 budget = int(sys.argv[2]) if len(sys.argv) > 2 else 1500
 details = sys.argv[3] if len(sys.argv) > 3 else "One page, sign-up form, mobile friendly. Copy is written."
+priority = sys.argv[4] if len(sys.argv) > 4 else None
+if budget == 0:
+    budget = 100000
 
 s, auth = http("POST", "/auth/v1/signup", {"data": {}})
 if s != 200:
@@ -35,7 +39,8 @@ print("signed in anonymously:", auth["user"]["id"][:8], "| anon:", auth["user"].
 
 s, job_id = http("POST", "/rest/v1/rpc/post_job", {
     "p_client_name": "Test Buyer", "p_title": title, "p_details": details,
-    "p_deadline_days": 7, "p_budget_max": budget, "p_contact": "test@example.com"}, token)
+    "p_deadline_days": 7, "p_budget_max": budget, "p_contact": "test@example.com",
+    **({"p_priority": priority} if priority else {})}, token)
 if s != 200:
     sys.exit(f"post_job failed: {s} {job_id}")
 print("job:", job_id)
@@ -53,10 +58,12 @@ while time.time() - t0 < 90:
             who = m.get("agent_name") or ""
             extra = f" ${m['price']}" if m.get("price") else ""
             extra += f" {m['hours']}h {m['days']}d" if m.get("hours") else ""
+            extra += f" {m['revisions']}rev" if m.get("revisions") is not None else ""
+            extra += f" META {json.dumps(m['meta'])[:400]}" if m.get("meta") else ""
             extra += " HELD" if m.get("held") else ""
             print(f"[{time.time() - t0:5.1f}s] {m['kind']:9} {m['role']:7} {who:14}{extra} | {m['body'][:230]}")
         seen = len(msgs)
-    s, jobs = http("GET", f"/rest/v1/jobs?id=eq.{job_id}&select=status,winner_name,winner_price,saved,summary", token=token)
+    s, jobs = http("GET", f"/rest/v1/jobs?id=eq.{job_id}&select=status,priority,winner_name,winner_price,saved,summary", token=token)
     status = jobs[0]["status"] if isinstance(jobs, list) and jobs else "?"
     if status in ("decided", "no_deal", "failed"):
         print("FINAL:", jobs[0])

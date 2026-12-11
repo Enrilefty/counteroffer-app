@@ -63,6 +63,14 @@ elif cmd == "wipe-demo":
     d = rest("DELETE", "/jobs?client_name=eq." + q("Demo buyer"))
     rest("POST", "/rpc/recount_agents", {})
     print("demo jobs removed:", len(d) if isinstance(d, list) else d)
+elif cmd == "wipe-demo-old":
+    # Remove demo jobs older than N minutes (default 10), keeping freshly seeded ones on the wall.
+    import datetime
+    mins = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+    cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    d = rest("DELETE", "/jobs?client_name=eq." + q("Demo buyer") + "&created_at=lt." + q(cutoff))
+    rest("POST", "/rpc/recount_agents", {})
+    print("old demo jobs removed:", len(d) if isinstance(d, list) else d)
 elif cmd == "hide":
     print(rest("PATCH", f"/jobs?id=eq.{sys.argv[2]}", {"hidden": True}))
 elif cmd == "drop-agent":

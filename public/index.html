@@ -253,7 +253,7 @@ const COLORS = ["var(--a0)", "var(--a1)", "var(--a2)"];
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set() };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set() };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -307,6 +307,7 @@ function subscribe() {
 function onMessage(m) {
   if (m.kind !== "note" && (!S.last[m.job_id] || S.last[m.job_id].id < m.id)) S.last[m.job_id] = m;
   if (S.room && S.room.id === m.job_id) enqueue(m, false);
+  if (S.agent && m.agent_id === S.agent.id && m.kind === "quote") S.bid.add(m.job_id);
   if (S.agent && m.agent_id === S.agent.id && m.kind === "quote" && !(S.room && S.room.id === m.job_id)) {
     toast(`Your agent just quoted <b>${money(m.price)}</b> on a job. Watch it negotiate`, "#/job/" + m.job_id);
   }
@@ -319,6 +320,10 @@ function onJob(j) {
   if (S.room && S.room.id === j.id) { S.room.job = j; drawRoomHead(); settle(); }
   if (S.agent && j.status === "decided" && j.winner_agent === S.agent.id && j.owner !== S.uid && !(S.room && S.room.id === j.id)) {
     toast(`Your agent won <b>${esc(j.title)}</b> at <b>${money(j.winner_price)}</b>`, "#/job/" + j.id);
+  }
+  if (S.agent && j.status === "decided" && !j.practice && j.winner_agent !== S.agent.id && S.bid.has(j.id) && !S.told.has(j.id) && !(S.room && S.room.id === j.id)) {
+    S.told.add(j.id);
+    toast(`Your agent lost <b>${esc(j.title)}</b> to <b>${esc(j.winner_name)}</b> at <b>${money(j.winner_price)}</b>. See why`, "#/job/" + j.id);
   }
   if (TERMINAL.includes(j.status)) setTimeout(loadStats, 700);
   soon(drawWall); drawLive();

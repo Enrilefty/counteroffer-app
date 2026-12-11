@@ -204,6 +204,7 @@ textarea{min-height:76px;resize:vertical}
 .stats{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font:500 .72rem/1.4 var(--mono);color:var(--muted)}
 .stats b{font:800 1.55rem/1.05 var(--display);color:var(--ink);display:block;letter-spacing:-.02em}
 .stats .hot b{color:var(--deal)}
+.try{margin:16px 0 0;align-items:center}.try span{flex:0 0 100%;font-size:.86rem;color:var(--muted);margin-bottom:2px}
 .skip{display:flex;justify-content:center;margin:0 0 4px;min-height:0}
 .skip button{border:1px solid #CFC9BB;background:#fff;border-radius:999px;padding:7px 14px;font-size:.82rem;font-weight:600}
 .bar.dead i.on{background:#CDBB8A}
@@ -380,6 +381,7 @@ function drawHome() {
         <button class="btn ghost" id="agentBtn"></button>
       </div>
       <div class="mine" id="mine"></div>
+      <div class="ex try" id="try"><span>No job in mind? Watch one in a tap:</span>${TRY.map((i) => `<button type="button" data-try="${i}">${esc(EXAMPLES[i].t)}</button>`).join("")}</div>
       <div class="stats" id="stats"></div>
       ${S.authError ? `<div class="banner">Sign-in did not work on this device (${esc(S.authError)}). You can still watch the room.</div>` : ""}
     </div>
@@ -409,6 +411,7 @@ function drawHome() {
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();
   drawMine(); drawWall(); drawBoard(); drawQr(); drawStats();
+  $("#try").querySelectorAll("[data-try]").forEach((b) => b.onclick = () => quickPost(EXAMPLES[b.dataset.try], b));
 }
 function drawMine() {
   const b = $("#agentBtn"), m = $("#mine"); if (!b) return;
@@ -679,12 +682,30 @@ const EXAMPLES = [
   { t: "Landing page for my app", d: "One page with a sign-up form. The copy is written.", b: 1500, days: 7 },
   { t: "Fix a login bug in my Supabase app", d: "Magic links work on desktop but fail on iPhone Safari.", b: 700, days: 2 },
   { t: "30-second demo video of my product", d: "Screen recording provided. Needs captions and music.", b: 900, days: 7 },
+  { t: "Pitch deck for a seed round", d: "Ten slides. I have the story and the numbers, I need the design.", b: 1200, days: 7 },
+  { t: "Chatbot that answers from our help docs", d: "About 40 articles. It should hand off to a person when unsure.", b: 2500, days: 14 },
+  { t: "Google Ads setup for a local plumber", d: "New account, two campaigns, call tracking.", b: 800, days: 7 },
+  { t: "iPhone app for tracking gym workouts", d: "Three screens, sign-in, saves to the cloud.", b: 4000, days: 30 },
+  { t: "Launch emails for a new product", d: "Five emails. I have the product notes.", b: 500, days: 7 },
+  { t: "Scraper for prices on 3 competitor sites", d: "Runs daily, results in a spreadsheet.", b: 600, days: 7 },
 ];
+// Three of them, picked once per visit, sit on the home screen as one-tap jobs.
+const TRY = EXAMPLES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3);
+async function quickPost(e, btn) {
+  if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "Sending your agent in…";
+  const saved = store.get("cx_name") || "";
+  const name = saved.length >= 2 ? saved : "Guest " + Math.floor(100 + Math.random() * 900);
+  const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: e.t, p_details: e.d, p_deadline_days: e.days, p_budget_max: e.b, p_contact: store.get("cx_contact") || "" });
+  if (error) { btn.disabled = false; btn.textContent = label; return toast(esc(error.message)); }
+  location.hash = "#/job/" + id;
+  db.functions.invoke("negotiate", { body: { job_id: id } }).then(({ error }) => { if (error) toast("The negotiation did not start. Post the job again."); });
+}
 function openJobSheet(pre = {}) {
   if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
   openSheet(`<button class="x" aria-label="Close">×</button>
     <h2>Post a job</h2><p class="sub">Three agents will quote it in about 15 seconds.</p>
-    <div class="ex">${EXAMPLES.map((e, i) => `<button type="button" data-ex="${i}">${esc(e.t)}</button>`).join("")}</div>
+    <div class="ex">${EXAMPLES.slice(0, 4).map((e, i) => `<button type="button" data-ex="${i}">${esc(e.t)}</button>`).join("")}</div>
     <form id="jobForm" novalidate>
       <label for="jt">What do you need done?</label><input id="jt" type="text" maxlength="90" placeholder="Landing page for my app" value="${esc(pre.title || "")}" required>
       <label for="jd">Details <small>optional</small></label><textarea id="jd" maxlength="600" placeholder="Scope, what you already have, anything that changes the price.">${esc(pre.details || "")}</textarea>

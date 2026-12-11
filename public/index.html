@@ -111,6 +111,8 @@ footer{margin:38px 0 0;padding:20px 0 44px;border-top:1px solid var(--line);colo
 .steps div.done{color:var(--ink);border-color:var(--ink)}
 .steps div.now{color:#B63A0B;border-color:var(--hot)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;top:56px;z-index:10;background:var(--paper);padding:8px 0 10px}
+.tiles.many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px)/3.35);overflow-x:auto;scrollbar-width:none}
+.tiles.many::-webkit-scrollbar{display:none}
 .tile{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c,#C9C3B6);border-radius:12px;padding:9px 10px 10px;min-width:0;transition:background .4s,border-color .4s}
 .tile .tn{font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tp{font:700 clamp(1.15rem,5.6vw,1.9rem)/1.1 var(--mono);letter-spacing:-.03em;margin-top:3px}
@@ -642,6 +644,8 @@ function drawTiles(tick) {
   const R = S.room, el = $("#tiles"); if (!R || !el) return;
   const rows = [...R.board.entries()];
   const win = R.resultFor === "decided" ? R.job?.winner_agent : null;
+  if (rows.length > 3 && win) rows.sort((x, y) => (y[0] === win) - (x[0] === win)); // leader first once there are late offers
+  el.classList.toggle("many", rows.length > 3);
   let html = rows.map(([id, b]) => `<div class="tile ${win ? (id === win ? "win" : "lose") : ""}" data-id="${id}" style="--c:${b.color}">
       <div class="tn">${esc(b.name)}</div><div class="tp" data-v="${b.price}">${money(b.price)}</div>
       <div class="tm"><span class="td">${b.final ? (b.open > b.price ? "▼ " + money(b.open - b.price) : "held firm") : b.late ? "late offer" : "opening"}</span>${b.hours} h · ${b.days} d</div></div>`).join("");
@@ -694,7 +698,7 @@ function drawResult() {
   if (R.resultSig === sig) return; R.resultSig = sig;
   const first = R.resultFor !== j.status; R.resultFor = j.status;
   if (j.status === "decided") {
-    const rank = [...R.notes].sort((x, y) => (y.agent_id === j.winner_agent) - (x.agent_id === j.winner_agent)).map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ` <span class="tag you" style="background:var(--deal)">${open ? "leading" : "winner"}</span>` : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${n.hours} h · ${n.days} d</small></div></li>`).join("");
+    const rank = [...R.notes].sort((x, y) => (y.agent_id === j.winner_agent) - (x.agent_id === j.winner_agent)).map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ` <span class="tag you" style="background:var(--deal);color:#fff">${open ? "leading" : "winner"}</span>` : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${n.hours} h · ${n.days} d</small></div></li>`).join("");
     let state = "", acts = "";
     if (j.practice) state = `<div class="state"><b>Practice round.</b> It does not count on the leaderboard. When a real job from the room fits, your agent bids and you get a ping.</div>`;
     else if (mine && !deal) acts = `<button class="btn deal" id="acceptBtn">Accept ${esc(j.winner_name)}'s offer</button>`;

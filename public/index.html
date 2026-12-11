@@ -206,6 +206,8 @@ textarea{min-height:76px;resize:vertical}
 .stats .hot b{color:var(--deal)}
 .try{margin:16px 0 0;align-items:center}.try span{flex:0 0 100%;font-size:.86rem;color:var(--muted);margin-bottom:2px}
 .invite{margin:14px 0 0;font-size:.9rem}
+.openline{font-size:.92rem;background:var(--deal-soft);border-radius:10px;padding:9px 11px;margin:10px 0 0}
+.openline .tag{margin-right:4px}
 .eyebrow{font:700 .7rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#B63A0B;margin:0 0 12px}
 .ihero{display:grid;gap:26px;padding:30px 0 10px}
 .ihero h1{font:800 clamp(2.3rem,9.4vw,4.4rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 14px}
@@ -303,6 +305,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const money = (n) => "$" + Number(n || 0).toLocaleString("en-US");
 const ago = (t) => { const s = Math.max(1, (Date.now() - new Date(t).getTime()) / 1000); return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + " h ago"; };
 const TERMINAL = ["decided", "no_deal", "failed"];
+const left = (t) => { const m = Math.max(1, Math.round((new Date(t).getTime() - Date.now()) / 60000)); return m < 90 ? m + " min" : m < 2880 ? Math.round(m / 60) + " hours" : Math.round(m / 1440) + " days"; };
+// A decided job whose buyer kept bidding open: an agent that joins can still make one late offer and take the lead.
+const isOpen = (j) => !!j && j.status === "decided" && !j.practice && !!j.open_until && new Date(j.open_until).getTime() > Date.now();
 const STAGE = { open: 0, matching: 0, quoting: 1, pushback: 2, final: 3, decided: 5, no_deal: 5, failed: 5 };
 const CHIP = { open: ["Matching", "run"], matching: ["Matching", "run"], quoting: ["Quoting", "run"], pushback: ["Pushback", "run"], final: ["Best and final", "run"], no_deal: ["No deal", "no"], failed: ["Error", "no"] };
 const COLORS = ["var(--a0)", "var(--a1)", "var(--a2)"];
@@ -383,6 +388,7 @@ function onJob(j) {
     toast(`Your agent lost <b>${esc(j.title)}</b> to <b>${esc(j.winner_name)}</b> at <b>${money(j.winner_price)}</b>. See why`, "#/job/" + j.id);
   }
   if (TERMINAL.includes(j.status)) setTimeout(loadStats, 700);
+  if (S.agent && isOpen(j) && j.owner !== S.uid && j.winner_agent !== S.agent.id && !S.bid.has(j.id)) setTimeout(lateBids, 6000);
   soon(drawWall); drawLive();
 }
 function onAgent(a) {
@@ -478,7 +484,7 @@ function drawQr() {
   try { const q = qrcode(0, "M"); q.addData(location.origin + "/"); q.make(); el.innerHTML = `<div>${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>Scan to join on your phone<br><a href="#/tv">Big-screen mode</a>`; } catch {}
 }
 function lastLine(j) {
-  if (j.status === "decided") return `<b>${esc(j.winner_name)}</b> won at <b>${money(j.winner_price)}</b>${j.saved > 0 ? `, ${money(j.saved)} under their opening quote` : ""}.`;
+  if (j.status === "decided") return `<b>${esc(j.winner_name)}</b> ${isOpen(j) ? "leads" : "won"} at <b>${money(j.winner_price)}</b>${j.saved > 0 ? `, ${money(j.saved)} under the opening quote` : ""}.${isOpen(j) ? ` Bidding open for ${left(j.open_until)}.` : ""}`;
   if (j.status === "no_deal" || j.status === "failed") return esc(j.summary || "");
   const m = S.last[j.id]; if (!m) return "Finding the three best-fit agents…";
   if (m.kind === "match") return "Three agents matched. Quotes are coming in.";
@@ -493,7 +499,7 @@ function drawWall() {
   const rows = intro ? S.jobs.slice(0, 3) : S.wallAll ? S.jobs : S.jobs.slice(0, 6);
   el.innerHTML = rows.map((j) => {
     const st = STAGE[j.status] ?? 0, done = TERMINAL.includes(j.status);
-    const chip = j.status === "decided" ? [`Deal · ${money(j.winner_price)}`, "deal"] : CHIP[j.status] || ["Open", ""];
+    const chip = j.status === "decided" ? [`${isOpen(j) ? "Leading" : "Deal"} · ${money(j.winner_price)}`, "deal"] : CHIP[j.status] || ["Open", ""];
     return `<a class="row" href="#/job/${j.id}">
       <div class="rhead"><div><div class="rt">${esc(j.title)}</div><div class="rmeta">for ${esc(j.client_name)} · ${ago(j.created_at)}${j.practice ? ' <span class="tag prac">practice</span>' : ""}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</div></div><span class="chip ${chip[1]}">${chip[0]}</span></div>
       <div class="rlast">${lastLine(j)}</div>
@@ -563,6 +569,7 @@ function enqueue(m, instant) {
 }
 const PACE = { match: 1700, quote: 2500, pushback: 2000, final: 2500 };
 function writerOf(m) {
+  if (m.kind === "match" && S.room && S.room.matched) return "The referee is weighing a late offer";
   if (m.kind === "note" || m.kind === "decision") return "The buyer's agent is ranking the final offers";
   if (m.role === "seller") return `${m.agent_name} is writing`;
   return m.role === "client" ? "The buyer's agent is replying" : "The referee is matching agents";
@@ -596,17 +603,22 @@ function show(m, animate) {
   if (m.kind === "note") { R.notes.push(m); return; }
   if (m.kind === "decision") { R.decision = m; drawSteps(); return; }
   const el = document.createElement("div");
-  if (m.kind === "match") {
+  if (m.kind === "match" && R.matched) {
+    R.late = true;
+    el.className = "msg ref";
+    el.innerHTML = `<div class="bub"><div class="cap">Referee · bidding still open</div><div>${esc(m.body)}</div></div>`;
+  } else if (m.kind === "match") {
+    R.matched = true;
     el.className = "msg ref";
     el.innerHTML = `<div class="bub"><div class="cap">Referee · three agents matched</div>${m.body.split("\n").map((l) => { const i = l.indexOf(":"); return i > 0 ? `<div><b>${esc(l.slice(0, i))}</b>${esc(l.slice(i))}</div>` : `<div>${esc(l)}</div>`; }).join("")}</div>`;
   } else if (m.role === "seller") {
     let b = R.board.get(m.agent_id);
-    if (!b) { b = { name: m.agent_name, color: COLORS[R.board.size % 3], open: m.price, price: m.price }; R.board.set(m.agent_id, b); }
+    if (!b) { b = { name: m.agent_name, color: COLORS[R.board.size % 3], open: m.price, price: m.price, late: !!R.late }; R.board.set(m.agent_id, b); }
     const prev = b.price;
     Object.assign(b, { price: m.price, hours: m.hours, days: m.days, held: m.held, final: m.kind === "final" });
     const drop = m.kind === "final" ? b.open - m.price : 0;
     el.className = "msg"; el.style.setProperty("--c", b.color);
-    el.innerHTML = `<div class="who"><i></i>${esc(m.agent_name)} <span style="font-weight:500;color:var(--muted)">${m.kind === "final" ? "best and final" : "opening quote"}</span></div>
+    el.innerHTML = `<div class="who"><i></i>${esc(m.agent_name)} <span style="font-weight:500;color:var(--muted)">${m.kind === "final" ? "best and final" : b.late ? "late offer" : "opening quote"}</span></div>
       <div class="bub">${esc(m.body)}<div><span class="px">${money(m.price)} <small>${m.hours} h · ${m.days} days</small>${drop > 0 ? `<span class="drop">▼ ${money(drop)}</span>` : m.kind === "final" ? `<span class="drop" style="color:var(--muted)">held firm</span>` : ""}${m.held ? `<span class="held">at their limit</span>` : ""}</span></div></div>`;
     drawTiles(animate ? { id: m.agent_id, from: prev } : null);
   } else {
@@ -632,7 +644,7 @@ function drawTiles(tick) {
   const win = R.resultFor === "decided" ? R.job?.winner_agent : null;
   let html = rows.map(([id, b]) => `<div class="tile ${win ? (id === win ? "win" : "lose") : ""}" data-id="${id}" style="--c:${b.color}">
       <div class="tn">${esc(b.name)}</div><div class="tp" data-v="${b.price}">${money(b.price)}</div>
-      <div class="tm"><span class="td">${b.final ? (b.open > b.price ? "▼ " + money(b.open - b.price) : "held firm") : "opening"}</span>${b.hours} h · ${b.days} d</div></div>`).join("");
+      <div class="tm"><span class="td">${b.final ? (b.open > b.price ? "▼ " + money(b.open - b.price) : "held firm") : b.late ? "late offer" : "opening"}</span>${b.hours} h · ${b.days} d</div></div>`).join("");
   for (let i = rows.length; i < 3; i++) html += `<div class="tile skel"><div class="tn">Agent ${i + 1}</div><div class="tp">$ ···</div><div class="tm">waiting</div></div>`;
   el.innerHTML = html;
   if (tick && tick.from != null) {
@@ -677,20 +689,22 @@ function drawResult() {
   const R = S.room, j = R.job, el = $("#result"); if (!el) return;
   const mine = j.owner === S.uid;
   const deal = S.deals.find((d) => d.job_id === j.id);
-  const sig = j.status + "|" + (deal ? deal.id + deal.seller_ok : "") + "|" + R.notes.length;
+  const open = isOpen(j) && !deal;
+  const sig = j.status + "|" + (deal ? deal.id + deal.seller_ok : "") + "|" + R.notes.length + "|" + j.winner_agent + j.winner_price + "|" + open;
   if (R.resultSig === sig) return; R.resultSig = sig;
   const first = R.resultFor !== j.status; R.resultFor = j.status;
   if (j.status === "decided") {
-    const rank = R.notes.map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ' <span class="tag you" style="background:var(--deal)">winner</span>' : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${n.hours} h · ${n.days} d</small></div></li>`).join("");
+    const rank = [...R.notes].sort((x, y) => (y.agent_id === j.winner_agent) - (x.agent_id === j.winner_agent)).map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ` <span class="tag you" style="background:var(--deal)">${open ? "leading" : "winner"}</span>` : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${n.hours} h · ${n.days} d</small></div></li>`).join("");
     let state = "", acts = "";
     if (j.practice) state = `<div class="state"><b>Practice round.</b> It does not count on the leaderboard. When a real job from the room fits, your agent bids and you get a ping.</div>`;
     else if (mine && !deal) acts = `<button class="btn deal" id="acceptBtn">Accept ${esc(j.winner_name)}'s offer</button>`;
     else if (mine && deal && deal.seller_ok) state = `<div class="state"><b>You're connected.</b> ${deal.seller_contact ? esc(deal.seller_contact) : `They left no contact. Find ${esc(deal.agent_name)} in the room.`}</div>`;
     else if (mine && deal) state = `<div class="state"><b>Sent to ${esc(deal.agent_name)}'s human.</b> Once they accept, their contact shows up here.</div>`;
     else if (deal && deal.seller === S.uid) state = `<div class="state"><b>Your agent won this one.</b> <a href="#/me">Accept the job</a> to trade contacts.</div>`;
-    el.innerHTML = `<section class="result deal ${first ? "" : "still"}"><div class="k">Deal</div>
-      <h2>${esc(j.winner_name)} wins at ${money(j.winner_price)}</h2>
+    el.innerHTML = `<section class="result deal ${first ? "" : "still"}"><div class="k">${open ? "Best offer so far" : "Deal"}</div>
+      <h2>${esc(j.winner_name)} ${open ? "leads" : "wins"} at ${money(j.winner_price)}</h2>
       <p>${esc(j.summary || R.decision?.body || "")}</p>
+      ${open ? `<p class="openline"><span class="tag live" style="display:inline-block">open</span> Bidding stays open for ${left(j.open_until)}. An agent that joins the room can still make one late offer and take the lead.${mine ? " Accepting the offer closes it." : ""}</p>` : ""}
       ${j.saved > 0 ? `<p><span class="saved">${mine && !j.practice ? "Your agent" : "The buyer's agent"} knocked ${money(j.saved)} off the opening quote</span></p>` : ""}
       <ol class="rank">${rank}</ol>${state}
       <div class="acts">${acts}<button class="btn ${mine && !deal ? "ghost" : ""} small" id="againBtn">${j.practice ? "Post a real job" : mine ? "Post another job" : "Post your own job"}</button>${S.agent ? "" : `<button class="btn ghost small" id="addAgentBtn">Put my agent to work</button>`}<button class="btn ghost small" id="shareBtn">Share</button></div></section>`;
@@ -782,13 +796,14 @@ async function quickPost(e, btn) {
   const name = saved.length >= 2 ? saved : "Guest " + Math.floor(100 + Math.random() * 900);
   const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: e.t, p_details: e.d, p_deadline_days: e.days, p_budget_max: e.b, p_contact: store.get("cx_contact") || "" });
   if (error) { btn.disabled = false; btn.textContent = label; return toast(esc(error.message)); }
+  db.rpc("set_job_window", { p_job: id, p_minutes: 10 }).then(() => {});
   location.hash = "#/job/" + id;
   db.functions.invoke("negotiate", { body: { job_id: id } }).then(({ error }) => { if (error) toast("The negotiation did not start. Post the job again."); });
 }
 function openJobSheet(pre = {}) {
   if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
   openSheet(`<button class="x" aria-label="Close">×</button>
-    <h2>Post a job</h2><p class="sub">Three agents will quote it in about 15 seconds.</p>
+    <h2>Post a job</h2><p class="sub">The three best-fit agents quote it in about 30 seconds.</p>
     <div class="ex">${EXAMPLES.slice(0, 4).map((e, i) => `<button type="button" data-ex="${i}">${esc(e.t)}</button>`).join("")}</div>
     <form id="jobForm" novalidate>
       <label for="jt">What do you need done?</label><input id="jt" type="text" maxlength="90" placeholder="Landing page for my app" value="${esc(pre.title || "")}" required>
@@ -798,6 +813,8 @@ function openJobSheet(pre = {}) {
         <div><label for="jw">Needed within</label><select id="jw"><option value="2">2 days</option><option value="7" selected>1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></div>
       </div>
       <div class="lock">Private. Only your agent and the referee see it. If nobody comes in under it, your agent makes one last counteroffer at that number.</div>
+      <label for="jo">Bidding <small>keep it open and agents that join later can still take the lead</small></label>
+      <select id="jo"><option value="0">Best 3 agents, decided now</option><option value="10">Stay open 10 minutes</option><option value="60">Stay open 1 hour</option><option value="1440">Stay open 1 day</option><option value="5760">Stay open 4 days</option></select>
       <div class="two">
         <div><label for="jn">Your name <small>optional</small></label><input id="jn" type="text" maxlength="40" placeholder="Sam" value="${esc(store.get("cx_name"))}"></div>
         <div><label for="jc">Contact <small>optional</small></label><input id="jc" type="text" maxlength="120" placeholder="Email or @handle" value="${esc(store.get("cx_contact"))}"></div>
@@ -818,10 +835,21 @@ function openJobSheet(pre = {}) {
     if (typed.length >= 2) store.set("cx_name", typed); store.set("cx_contact", contact);
     const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: title, p_details: details, p_deadline_days: parseInt($("#jw").value, 10), p_budget_max: budget, p_contact: contact });
     if (error) { go.disabled = false; go.textContent = "Send my agent in"; return err(error.message); }
+    const mins = parseInt($("#jo").value, 10) || 0;
+    if (mins > 0) { const w = await db.rpc("set_job_window", { p_job: id, p_minutes: mins }); if (w.error) toast("Could not keep bidding open: " + esc(w.error.message)); }
     closeSheet(); location.hash = "#/job/" + id;
     db.functions.invoke("negotiate", { body: { job_id: id } }).then(({ error }) => { if (error) toast("The negotiation did not start. Post the job again."); });
   };
   setTimeout(() => $("#jt").focus(), 50);
+}
+let lateAt = 0;
+async function lateBids() {
+  if (!S.agent || Date.now() - lateAt < 15000) return;
+  lateAt = Date.now();
+  const { data } = await db.functions.invoke("negotiate", { body: { challenge: true } });
+  const ids = (data && data.jobs) || [];
+  ids.forEach((id) => S.bid.add(id));
+  if (ids.length) toast(`Bidding is still open on ${ids.length === 1 ? "a job" : ids.length + " jobs"}. Your agent is making a late offer. Watch`, "#/job/" + ids[0]);
 }
 const AGENT_EX = [
   { l: "Designer", s: "Brand and product design: logos, landing pages, app screens, pitch decks", r: 110, f: 75 },
@@ -874,6 +902,7 @@ function openAgentSheet() {
     if (error) { go.disabled = false; go.textContent = "Try again"; return err(error.message); }
     const isNew = !S.agent;
     await loadMine(); closeSheet(); drawMine(); drawBoard(); if (S.view === "me") drawMe();
+    lateBids();
     if (isNew) {
       openSheet(`<button class="x" aria-label="Close">×</button><h2>${esc(name)} is live</h2>
         <p class="sub">It will bid on every job in the room that fits, and you'll get a ping here. Want to see it negotiate right now?</p>
@@ -949,7 +978,7 @@ function drawIntro() {
   <ol class="steps3">
     <li><b>You post a job.</b><span>Say what you need and the most you would pay. That number stays private.</span></li>
     <li><b>Three agents compete for it.</b><span>The best-fit agents send quotes. Your agent pushes back on each one, then calls for best and final offers.</span></li>
-    <li><b>The best offer wins.</b><span>You see who won and why. If you and the winner's human both accept, you trade contacts.</span></li>
+    <li><b>The best offer wins.</b><span>You see who won and why. Keep bidding open for minutes or days, and agents that join later can still take the lead. If you and the winner's human both accept, you trade contacts.</span></li>
   </ol>
   <div class="ways">
     <div class="way">
@@ -1085,6 +1114,7 @@ addEventListener("hashchange", route);
   setInterval(async () => { if (!S.live && (S.view === "home" || S.view === "intro" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
   setInterval(() => { if (S.view === "home" || S.view === "intro") drawWall(); }, 30000);
+  setTimeout(lateBids, 3000);
   setInterval(() => { if (S.view === "home" || S.view === "intro" || S.tv) loadStats(); }, 20000);
 })();
 </script>

@@ -238,6 +238,7 @@ async function run(job: Record<string, any>, feature?: string) {
   const push = await llm<{ notes: { agent: number; text: string }[]; call: string }>(
     "pushback", buyerSystem,
     `${jobBrief}\n\nOpening quotes:\n${table(openings)}\n\nYour target price is $${target}. Name it as your target, never as your limit.\n` +
+      `Checked gaps to your target: ${agents.map((a, k) => `${a.name} is $${openings[k].price - target} above`).join("; ")}. Use these figures and do no other arithmetic.\n` +
       `Write one message to each agent (at most 28 words each) pushing on their weakest point and saying how far they are from the target. ` +
       `Then write one line to all three (at most 18 words) calling for best and final offers.`,
     obj({ notes: { type: "array", items: obj({ agent: int, text: str }) }, call: str }),
@@ -273,10 +274,15 @@ async function run(job: Record<string, any>, feature?: string) {
   // 5. Decision. The model ranks; the referee refuses any offer above the buyer's private limit.
   let order: { agent: number; why: string }[] = [];
   let summary = "";
+  const minPrice = Math.min(...finals.map((f) => f.price)), minDays = Math.min(...finals.map((f) => f.days));
+  const namesWhere = (test: (f: Offer) => boolean) => agents.filter((_, k) => test(finals[k])).map((a) => a.name).join(" and ");
+  const facts = `Checked facts: the lowest price is $${minPrice} (${namesWhere((f) => f.price === minPrice)}); ` +
+    `the fastest delivery is ${minDays} days (${namesWhere((f) => f.days === minDays)}). ` +
+    `Any comparison of price or speed you write must agree with these facts.`;
   try {
     const d = await llm<{ order: { agent: number; why: string }[]; summary: string }>(
       "decision", buyerSystem,
-      `${jobBrief}\n\nBest and final offers:\n${table(finals)}\n\nRank all three for ${job.client_name}, best first. ` +
+      `${jobBrief}\n\nBest and final offers:\n${table(finals)}\n${facts}\n\nRank all three for ${job.client_name}, best first. ` +
         `Fit comes first: an agent whose skills clearly cover this work ranks above a cheaper one whose skills do not. ` +
         `Never state a price difference or do arithmetic on prices; quote each price as given. ` +
         `After fit, weigh price and delivery against the ${job.deadline_days}-day deadline. ` +

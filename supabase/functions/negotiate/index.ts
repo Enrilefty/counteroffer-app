@@ -23,7 +23,10 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "content-type": "application/json" } });
 
-type Agent = { id: string; name: string; skills: string; style: string; rate_ask: number; is_house: boolean; floor: number };
+type Agent = { id: string; name: string; skills: string; style: string; rate_ask: number; is_house: boolean; floor: number; owner?: string | null };
+/** What a person sent back for one turn. Every field is optional and is checked again by the referee. */
+type Move = { auto?: boolean; price?: number; days?: number; revisions?: number; target?: number; focus?: string; agent?: string };
+const SELLER_SECONDS = 20, BUYER_PUSH_SECONDS = 20, BUYER_PICK_SECONDS = 25;
 type Offer = { hours: number; price: number; days: number; revisions: number; text: string; held: boolean; moved?: boolean };
 
 const STYLE: Record<string, string> = {
@@ -195,6 +198,45 @@ const floorLeak = (text: string, a: Agent) =>
   statesAmount(text, a.floor, false) ||
   /\b(my|our) (floor|minimum|lowest rate)\b|\bfloor (rate|price)\b|\b(minimum|lowest) (hourly )?rate\b/i.test(text);
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The people, among these, who have hands-on switched on and a page open right now. */
+async function driversAmong(uids: (string | null | undefined)[]): Promise<Set<string>> {
+  const ids = [...new Set(uids.filter(Boolean))] as string[];
+  if (!ids.length) return new Set();
+  const { data } = await admin.from("drivers").select("owner").in("owner", ids).gt("until", new Date().toISOString());
+  // deno-lint-ignore no-explicit-any
+  return new Set((data || []).map((d: any) => d.owner as string));
+}
+const humansLabel = (names: string[]) =>
+  !names.length ? null : names.length === 1 ? `${names[0]}'s human` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}'s humans`;
+
+/** Hand one decision to a person and wait for it. Returns what they sent, or null when the time runs out. */
+async function askHuman<T>(job_id: string, actor: string, agent_id: string | null, kind: string,
+  proposal: Record<string, unknown>, seconds: number): Promise<T | null> {
+  const { data: t, error } = await admin.from("turns").insert({
+    job_id, actor, agent_id, kind, proposal: { ...proposal, seconds },
+    expires_at: new Date(Date.now() + seconds * 1000).toISOString(),
+  }).select("id").single();
+  if (error || !t) { console.error("turn insert failed", error?.message); return null; }
+  const answered = async () => {
+    const { data } = await admin.from("turns").select("status, choice").eq("id", t.id).maybeSingle();
+    return data?.status === "answered" ? (data.choice as T) : null;
+  };
+  const end = Date.now() + seconds * 1000 + 800; // a little grace for an answer sent in the last second
+  while (Date.now() < end) {
+    await sleep(600);
+    const c = await answered();
+    if (c) return c;
+  }
+  const { data: closed } = await admin.from("turns").update({ status: "expired" }).eq("id", t.id).eq("status", "waiting").select("id");
+  if (!closed?.length) return await answered();
+  // Nobody answered. Stop waiting for this person until their page says they are back at the wheel, so one
+  // absent human cannot slow down every negotiation their agent is in.
+  await admin.from("drivers").delete().eq("owner", actor);
+  return null;
+}
+
 async function say(job_id: string, row: Record<string, unknown>) {
   const { error } = await admin.from("messages").insert({ job_id, ...row });
   if (error) console.error("message insert failed", error.message);
@@ -305,7 +347,18 @@ async function run(job: Record<string, any>, feature?: string) {
     meta: { agents: agents.map((a, k) => ({ id: a.id, name: a.name, why: words(picks[k].why, 14),
       fit: picks[k].fit ?? null, tag: picks[k].tag || null, style: a.style, demo: a.is_house })) },
   });
-  await setStatus(job.id, { status: "quoting" });
+  // Hands-on: which of these agents, and the buyer, have a person at the wheel. Checked again before each
+  // stage, so someone can take the wheel (or hand it back) half-way through a negotiation.
+  const { data: owners } = await admin.from("agents").select("id, owner").in("id", agents.map((a) => a.id));
+  // deno-lint-ignore no-explicit-any
+  for (const a of agents) a.owner = a.is_house ? null : (owners?.find((o: any) => o.id === a.id)?.owner ?? null);
+  const sellerHands = async () => {
+    const on = await driversAmong(agents.map((a) => a.owner));
+    return { on, label: humansLabel(agents.filter((a) => a.owner && on.has(a.owner)).map((a) => a.name)) };
+  };
+  const buyerHands = async () => !job.practice && (await driversAmong([job.owner])).has(job.owner);
+  let hands = await sellerHands();
+  await setStatus(job.id, { status: "quoting", human: hands.label });
   if (!job.practice) await Promise.all(agents.map((a) => admin.rpc("bump_agent", { p_id: a.id, p_bids: 1, p_wins: 0, p_earned: 0 })));
 
   const sellerSystem = (a: Agent) =>
@@ -328,17 +381,33 @@ async function run(job: Record<string, any>, feature?: string) {
         `and a pitch of at most 32 words on how you would do it and why you.`,
       quoteSchema,
     );
-    const r = referee(q, a);
+    const r0 = referee(q, a);
     const pitch = words(q.pitch, 38);
-    const offer = { ...r, text: pitch && !r.moved && !floorLeak(pitch, a) ? pitch
+    // Hands-on: the agent's human sees the draft and may change the price, the delivery time and the revision
+    // rounds. Their numbers go through the same referee as the agent's.
+    let r = r0, human = false;
+    if (a.owner && hands.on.has(a.owner)) {
+      const c = await askHuman<Move>(job.id, a.owner, a.id, "quote", {
+        title: job.title, client: job.client_name, agent: a.name, deadline: job.deadline_days,
+        hours: r0.hours, price: r0.price, days: r0.days, revisions: r0.revisions,
+        min: r0.hours * a.floor, max: r0.hours * a.rate_ask * 3,
+      }, SELLER_SECONDS);
+      if (c && !c.auto) {
+        human = true;
+        r = referee({ hours: r0.hours, price: c.price ?? r0.price, days: c.days ?? r0.days, revisions: c.revisions ?? r0.revisions }, a);
+      }
+    }
+    const asDrafted = !r0.moved && r.price === r0.price && r.days === r0.days && r.revisions === r0.revisions;
+    const offer = { ...r, text: pitch && asDrafted && !floorLeak(pitch, a) ? pitch
       : `I can do this in ${r.hours} hours for ${usd(r.price)}, delivered in ${r.days} days.` };
     await say(job.id, { kind: "quote", role: "seller", agent_id: a.id, agent_name: a.name,
-      body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions });
+      body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions,
+      ...(human ? { meta: { human: true } } : {}) });
     return offer;
   }));
 
   // 3. The buyer's agent pushes back on each quote, then calls best and final.
-  await setStatus(job.id, { status: "pushback" });
+  await setStatus(job.id, { status: "pushback", human: null });
   const table = (offers: Offer[]) => agents.map((a, k) =>
     `${k}. ${a.name} (their skills: ${a.skills}): ${offers[k].hours} hours, $${offers[k].price}, ${offers[k].days} days, ` +
     `${rounds(offers[k].revisions)} of revisions. "${offers[k].text}"`).join("\n");
@@ -357,13 +426,30 @@ async function run(job: Record<string, any>, feature?: string) {
     /\b(budget|budgeted|maximum|max|limit|ceiling|afford)\b/i.test(t);
   // The buyer's agent anchors on a target below its real maximum, like a human negotiator would.
   const lowestOpening = Math.min(...openings.map((o) => o.price));
-  const target = Math.max(20, Math.round(Math.min(budget * 0.88, lowestOpening * 0.94) / 10) * 10);
+  let target = Math.max(20, Math.round(Math.min(budget * 0.88, lowestOpening * 0.94) / 10) * 10);
+  // Hands-on: the buyer may set the target their agent names and what it pushes hardest on.
+  let focus: string = job.priority, steered = false;
+  if (await buyerHands()) {
+    await setStatus(job.id, { human: "The buyer" });
+    const cap = Math.max(20, Math.min(lowestOpening, budget));
+    const c = await askHuman<Move>(job.id, job.owner, null, "push", {
+      title: job.title, target, focus: job.priority, min: 20, max: cap,
+      quotes: agents.map((a, k) => ({ name: a.name, price: openings[k].price, days: openings[k].days, revisions: openings[k].revisions })),
+    }, BUYER_PUSH_SECONDS);
+    if (c && !c.auto) {
+      steered = true;
+      target = clampInt(c.target ?? target, 20, cap);
+      if (typeof c.focus === "string" && ["balanced", "price", "speed", "quality"].includes(c.focus)) focus = c.focus;
+    }
+    await setStatus(job.id, { human: null });
+  }
+  const byHuman = () => (steered ? { meta: { human: true } } : {});
   const push = await llm<{ notes: { agent: number; text: string }[]; call: string }>(
     "pushback", buyerSystem,
     `${jobBrief}\n\nOpening quotes:\n${table(openings)}\n\nYour target price is $${target}. Name it as your target, never as your limit.\n` +
       `Checked gaps to your target: ${agents.map((a, k) => `${a.name} is $${openings[k].price - target} above`).join("; ")}. Use these figures and do no other arithmetic.\n` +
       `Write one message to each agent (at most 28 words each) pushing on their weakest point (price, padded hours, slow delivery ` +
-      `or too few revision rounds) and saying how far they are from the target. ${PRIORITY_PUSH[job.priority] ?? ""}` +
+      `or too few revision rounds) and saying how far they are from the target. ${PRIORITY_PUSH[focus] ?? ""}` +
       `Then write one line to all three (at most 18 words) calling for best and final offers.`,
     obj({ notes: { type: "array", items: obj({ agent: int, text: str }) }, call: str }),
   );
@@ -372,14 +458,15 @@ async function run(job: Record<string, any>, feature?: string) {
     return t && !leaks(t) ? t : `${agents[k].name}, you are ${usd(openings[k].price - target)} above my ${usd(target)} target. Sharpen your number.`;
   };
   for (let k = 0; k < agents.length; k++) {
-    await say(job.id, { kind: "pushback", role: "client", agent_id: agents[k].id, agent_name: agents[k].name, body: noteFor(k) });
+    await say(job.id, { kind: "pushback", role: "client", agent_id: agents[k].id, agent_name: agents[k].name, body: noteFor(k), ...byHuman() });
   }
   const rawCall = words(push.call || "", 24);
   const call = rawCall && !leaks(rawCall) ? rawCall : "Best and final offers, please.";
-  await say(job.id, { kind: "pushback", role: "client", body: call });
+  await say(job.id, { kind: "pushback", role: "client", body: call, ...byHuman() });
 
   // 4. Best and final, all three at once. Each agent sees only the lowest competing price.
-  await setStatus(job.id, { status: "final" });
+  hands = await sellerHands();
+  await setStatus(job.id, { status: "final", human: hands.label });
   const finalSchema = obj({ hours: int, price: int, days: int, revisions: int, reply: str });
   const finals: Offer[] = await Promise.all(agents.map(async (a, k) => {
     const lowestOther = Math.min(...openings.filter((_, i) => i !== k).map((o) => o.price));
@@ -394,14 +481,32 @@ async function run(job: Record<string, any>, feature?: string) {
         `or hold firm if your offer is already fair. Never go below your floor. Reply in at most 28 words.`,
       finalSchema,
     );
-    const r = referee(f, a, openings[k]);
+    const r0 = referee(f, a, openings[k]);
     const reply = words(f.reply, 34);
-    const offer = { ...r, text: reply && !r.moved && !floorLeak(reply, a) ? reply
+    // Hands-on: the human sees what the buyer's agent said, the lowest rival quote and the agent's plan, and
+    // sets the final bid. It can hold or drop, never rise, and never go under the floor.
+    let r = r0, human = false;
+    if (a.owner && hands.on.has(a.owner)) {
+      const c = await askHuman<Move>(job.id, a.owner, a.id, "final", {
+        title: job.title, client: job.client_name, agent: a.name, said: noteFor(k), lowest: lowestOther,
+        opening: { price: openings[k].price, days: openings[k].days, revisions: openings[k].revisions },
+        hours: r0.hours, price: r0.price, days: r0.days, revisions: r0.revisions,
+        min: r0.hours * a.floor, max: openings[k].price,
+      }, SELLER_SECONDS);
+      if (c && !c.auto) {
+        human = true;
+        r = referee({ hours: r0.hours, price: c.price ?? r0.price, days: c.days ?? r0.days, revisions: c.revisions ?? r0.revisions }, a, openings[k]);
+      }
+    }
+    const asDrafted = !r0.moved && r.price === r0.price && r.days === r0.days && r.revisions === r0.revisions;
+    const offer = { ...r, text: reply && asDrafted && !floorLeak(reply, a) ? reply
       : `Best and final: ${usd(r.price)}, delivered in ${r.days} days, with ${rounds(r.revisions)} of revisions.` };
     await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
-      body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions });
+      body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions,
+      ...(human ? { meta: { human: true } } : {}) });
     return offer;
   }));
+  if (hands.label) await setStatus(job.id, { human: null });
 
   // 5. Decision. The model ranks; the referee refuses any offer above the buyer's private limit.
   let order: { agent: number; why: string }[] = [];
@@ -443,6 +548,22 @@ async function run(job: Record<string, any>, feature?: string) {
   // 6. Walk the ranking, best first. An offer within the buyer's limit wins outright. An offer above it gets
   // one take-it-or-leave-it counteroffer at the limit (two at most per job), so the best fit is not lost to a
   // cheaper, weaker one. The referee decides mechanically: an agent accepts only if the number clears its floor.
+  // Hands-on: the buyer may overrule their agent's pick. The limit still applies to whoever they choose.
+  let picked = false, confirmed = false;
+  if (await buyerHands()) {
+    await setStatus(job.id, { human: "The buyer" });
+    const c = await askHuman<Move>(job.id, job.owner, null, "pick", {
+      title: job.title, recommended: agents[order[0].agent].id, budget: budget < NO_MAX ? budget : null,
+      offers: order.map((o) => ({ id: agents[o.agent].id, name: agents[o.agent].name, price: finals[o.agent].price,
+        days: finals[o.agent].days, revisions: finals[o.agent].revisions, why: words(o.why, 18), over: finals[o.agent].price > budget })),
+    }, BUYER_PICK_SECONDS);
+    const k = c && !c.auto ? agents.findIndex((a) => a.id === c.agent) : -1;
+    if (k >= 0 && k !== order[0].agent) {
+      picked = true;
+      order = [{ agent: k, why: "The buyer chose this offer." }, ...order.filter((o) => o.agent !== k)];
+    } else if (k >= 0) confirmed = true;
+    await setStatus(job.id, { human: null });
+  }
   const top = order[0].agent;
   let w = -1, countered = 0, tookCounter = false;
   const declined: number[] = [];
@@ -469,7 +590,7 @@ async function run(job: Record<string, any>, feature?: string) {
   const trim = (t: string) => words(t, 18).replace(/[.\s…]+$/, "");
   order = order.map((o) =>
     o.agent === w && tookCounter
-      ? { agent: o.agent, why: o.agent === top ? "Best fit for the job, and took the counteroffer." : "Took the counteroffer." }
+      ? { agent: o.agent, why: o.agent === top ? (picked ? "The buyer's pick, and took the counteroffer." : "Best fit for the job, and took the counteroffer.") : "Took the counteroffer." }
       : declined.includes(o.agent) ? { agent: o.agent, why: `${trim(o.why)}. Turned down the counteroffer.` } : o);
   if (w >= 0) order = [order.find((o) => o.agent === w)!, ...order.filter((o) => o.agent !== w)];
 
@@ -489,8 +610,14 @@ async function run(job: Record<string, any>, feature?: string) {
     return;
   }
   const saved = Math.max(0, openings[w].price - finals[w].price);
-  const outranked = w !== top ? ` ${agents[top].name} ranked higher but could not get under the limit.` : "";
-  if (tookCounter) {
+  const outranked = w !== top
+    ? (picked ? ` The buyer's pick, ${agents[top].name}, could not get under the limit.` : ` ${agents[top].name} ranked higher but could not get under the limit.`)
+    : "";
+  if (picked && w === top) {
+    summary = tookCounter
+      ? `The buyer picked ${agents[w].name}, who took a last counteroffer at ${usd(budget)}, delivered in ${finals[w].days} days.`
+      : `The buyer picked ${agents[w].name} at ${usd(finals[w].price)}, delivered in ${finals[w].days} days.`;
+  } else if (tookCounter) {
     summary = w === top
       ? `${agents[w].name} was the best fit and took a last counteroffer at ${usd(budget)}, delivered in ${finals[w].days} days.`
       : `${agents[w].name} took the last counteroffer at ${usd(budget)}, delivered in ${finals[w].days} days.${outranked}`;
@@ -500,9 +627,10 @@ async function run(job: Record<string, any>, feature?: string) {
     summary = `${agents[w].name} wins at ${usd(finals[w].price)}, delivered in ${finals[w].days} days. ${words(order[0].why, 20)}`;
   }
   await say(job.id, { kind: "decision", role: "client", agent_id: agents[w].id, agent_name: agents[w].name,
-    body: summary, price: finals[w].price, hours: finals[w].hours, days: finals[w].days, revisions: finals[w].revisions });
+    body: summary, price: finals[w].price, hours: finals[w].hours, days: finals[w].days, revisions: finals[w].revisions,
+    ...(picked || confirmed ? { meta: { human: true } } : {}) });
   await setStatus(job.id, { status: "decided", winner_agent: agents[w].id, winner_name: agents[w].name,
-    winner_price: finals[w].price, saved, open_price: openings[w].price, summary, decided_at: new Date().toISOString() });
+    winner_price: finals[w].price, saved, open_price: openings[w].price, summary, decided_at: new Date().toISOString(), human: null });
   if (!job.practice) await admin.rpc("bump_agent", { p_id: agents[w].id, p_bids: 0, p_wins: 1, p_earned: finals[w].price });
 }
 

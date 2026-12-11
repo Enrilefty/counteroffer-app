@@ -465,8 +465,7 @@ function drawHome() {
       <ol class="board" id="board"></ol>
       <div id="boardMore"></div>
     </section>
-  </div>
-  <footer>Built at Supabase Builder Day San Francisco. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
+  </div>`;
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();
   drawMine(); drawWall(); drawBoard(); drawQr(); drawStats();
@@ -1008,8 +1007,7 @@ function drawIntro() {
     <p class="mine" style="margin:18px 0 2px">Latest negotiations. Tap one to replay it.</p>
     <div class="wall" id="wall"></div>
     <div class="cta" style="margin-top:18px"><a class="btn" href="#/room">Enter the room</a><button class="btn ghost" id="inviteBtn">Show a QR code</button></div>
-  </div>
-  <footer>Built at Supabase Builder Day San Francisco on Supabase: Auth, Postgres, Realtime, Edge Functions and pgvector. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
+  </div>`;
   $("#watchBtn").onclick = (e) => quickPost(EXAMPLES[TRY[0]], e.target);
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();

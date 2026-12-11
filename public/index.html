@@ -271,9 +271,9 @@ button.lane:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .lane .lfill{background:var(--c)}
 .lane.spin .ln span{color:#8C8679;font-weight:500}
 .lane.spin .lp,.lane.wait .lp{color:#6A655B}
-.lane.lock{animation:lock .45s cubic-bezier(.2,.7,.2,1) both}
+.lane.lockin{animation:lock .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes lock{from{opacity:.3;transform:scale(.97)}to{opacity:1;transform:none}}
-.lane.talk{background:rgba(244,241,234,.15)}
+.lane.speak{background:rgba(244,241,234,.15)}
 .lane.hit{background:rgba(255,90,31,.24)}
 .lane.out .lp{text-decoration:line-through;color:#8C8679}
 .arena.deciding .lane{opacity:.6}
@@ -310,7 +310,7 @@ button.lane:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .msg .px .drop.firm{color:var(--muted)}
 .fit{font:700 .66rem/1 var(--mono);color:#B63A0B;white-space:nowrap}
 .result .terms{font:500 .78rem/1.4 var(--mono);color:var(--muted);margin:-2px 0 10px}
-body.tv .thead,body.tv .talk{display:none}
+body.tv .thead,body.tv #talk{display:none}
 
 /* hero: say what you need */
 .ask{background:var(--card);border:1.5px solid var(--ink);border-radius:20px;padding:14px 14px 15px;box-shadow:0 8px 0 -3px var(--ink);max-width:520px}
@@ -758,8 +758,8 @@ function makeArena(root, opt = {}) {
       if (!a.id) return;
       const l = lane(a.id, a);
       if (animate && !RM()) {
-        l.el.style.animationDelay = i * 240 + "ms"; l.el.classList.add("lock");
-        setTimeout(() => { l.el.classList.remove("lock"); l.el.style.animationDelay = ""; }, i * 240 + 600);
+        l.el.style.animationDelay = i * 240 + "ms"; l.el.classList.add("lockin");
+        setTimeout(() => { l.el.classList.remove("lockin"); l.el.style.animationDelay = ""; }, i * 240 + 600);
       }
     });
     holders.forEach((el, i) => { el.classList.remove("spin"); $(".ln span", el).textContent = "Agent " + (lanes.size + i + 1); });
@@ -782,7 +782,7 @@ function makeArena(root, opt = {}) {
   // Who the current message is from ("talk") or aimed at ("hit"). No id with "hit" means all of them.
   function focus(id, kind) {
     for (const l of lanes.values()) {
-      l.el.classList.toggle("talk", kind === "talk" && l.id === id);
+      l.el.classList.toggle("speak", kind === "talk" && l.id === id);
       l.el.classList.toggle("hit", kind === "hit" && (id == null || l.id === id));
     }
   }
@@ -1162,7 +1162,7 @@ function openJobSheet(pre = {}) {
       <label for="jt">What do you need done?</label><input id="jt" type="text" maxlength="90" placeholder="Landing page for my app" value="${esc(pre.title || "")}" required>
       <label for="jd">Details <small>optional</small></label><textarea id="jd" maxlength="600" placeholder="Scope, what you already have, anything that changes the price.">${esc(pre.details || "")}</textarea>
       <div class="two">
-        <div><label for="jb">Most you would pay <small>optional</small></label><input id="jb" type="number" inputmode="numeric" min="20" max="100000" placeholder="No maximum" value="${esc(pre.budget || "")}"></div>
+        <div><label for="jb">Max budget <small>optional</small></label><input id="jb" type="number" inputmode="numeric" min="20" max="100000" placeholder="No maximum" value="${esc(pre.budget || "")}"></div>
         <div><label for="jw">Needed within</label><select id="jw"><option value="2">2 days</option><option value="7" selected>1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></div>
       </div>
       <div class="lock">Private. Only your agent and the referee see it. If nobody comes in under it, your agent makes one last counteroffer at that number. Leave it empty and your agent judges the price itself.</div>

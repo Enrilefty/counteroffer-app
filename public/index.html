@@ -165,7 +165,7 @@ footer{margin:38px 0 0;padding:20px 0 44px;border-top:1px solid var(--line);colo
 .x{float:right;border:0;background:var(--soft);width:36px;height:36px;border-radius:50%;font-size:1.1rem;line-height:1}
 label{display:block;font-weight:700;font-size:.88rem;margin:13px 0 5px}
 label small{font-weight:500;color:var(--muted)}
-input[type=text],input[type=number],textarea,select{width:100%;border:1.5px solid #CFC9BB;background:#fff;border-radius:12px;padding:12px 13px;font-size:1rem}
+input[type=text],input[type=number],input[type=email],input[type=password],textarea,select{width:100%;border:1.5px solid #CFC9BB;background:#fff;border-radius:12px;padding:12px 13px;font-size:1rem}
 input:focus,textarea:focus,select:focus{outline:3px solid var(--hot-soft);border-color:var(--hot)}
 textarea{min-height:76px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -405,6 +405,59 @@ body.tv .thead,body.tv #talk{display:none}
   .room{max-width:720px}
   .msg{max-width:78%}
 }
+/* account strip, take-the-wheel switch, and the docked "Your move" panel */
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border-bottom:1px solid var(--line);padding:2px 0 14px;margin:6px 0 4px;font-size:.92rem}
+.acct p{margin:0;flex:1 1 230px;color:var(--muted);line-height:1.4}
+.acct p b{color:var(--ink);overflow-wrap:anywhere}
+.wheel{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--ink);border-radius:14px;background:var(--card)}
+.wheel:empty{display:none}
+.wheel.on{background:var(--hot-soft);border-color:var(--hot)}
+.wheel p{margin:0;flex:1;min-width:0;font-size:.86rem;line-height:1.35;color:#3B372F}
+.wheel p b{display:block;color:var(--ink);font-size:.92rem}
+.wheel .btn{flex:none}
+.hand{flex:none;font:700 .56rem/1 var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.05em;padding:3px 5px;border-radius:5px;background:var(--hot-soft);color:#B63A0B;white-space:nowrap}
+.ltag.byh{background:var(--hot);color:var(--ink)}
+.move{position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;justify-content:center;pointer-events:none}
+.move.open{display:flex}
+.mv{pointer-events:auto;width:100%;max-width:560px;max-height:82dvh;overflow:auto;background:var(--ink);color:var(--paper);border-radius:22px 22px 0 0;padding:13px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(20,18,14,.42);animation:up .26s cubic-bezier(.2,.7,.2,1)}
+.mv .mtop{display:flex;align-items:baseline;gap:10px}
+.mv .mk{font:700 .68rem/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--hot)}
+.mv .clock{margin-left:auto;font:700 1rem/1 var(--mono);font-variant-numeric:tabular-nums}
+.mv .clock.low{color:var(--hot)}
+.mv .mbar{height:4px;background:rgba(244,241,234,.16);border-radius:2px;margin:9px 0 10px;overflow:hidden}
+.mv .mbar i{display:block;height:100%;background:var(--hot);transform-origin:0 50%;transition:transform .2s linear}
+.mv .mctx{font-size:.84rem;line-height:1.35;color:#CFC9BB;margin:0 0 3px}
+.mv .mctx b{color:var(--paper)}
+.mv .mctx a{color:var(--paper);white-space:nowrap}
+.mv .mquote{font-size:.82rem;line-height:1.35;color:#CFC9BB;border-left:2px solid var(--hot);padding:1px 0 1px 9px;margin:7px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mv .mprice{display:flex;align-items:center;gap:10px;margin:8px 0 0}
+.mv .mprice output{flex:1;text-align:center;font:800 2.6rem/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mv .sb{flex:none;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(244,241,234,.45);background:transparent;color:var(--paper);font:700 1.4rem/1 var(--body);touch-action:manipulation}
+.mv .sb:active{background:rgba(244,241,234,.16)}
+.mv input[type=range]{display:block;width:100%;accent-color:var(--hot);margin:8px 0 3px;height:28px}
+.mv .mends{display:flex;justify-content:space-between;gap:10px;font:500 .68rem/1.2 var(--mono);color:#B9B3A6}
+.mv .mcap{font:700 .66rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#B9B3A6;margin:12px 0 0}
+.mv .mchips{display:flex;gap:6px;margin:9px -14px 0;padding:0 14px;overflow-x:auto;scrollbar-width:none}
+.mv .mchips::-webkit-scrollbar{display:none}
+.mv .mchips button{flex:none;white-space:nowrap;border:1px solid rgba(244,241,234,.35);background:transparent;color:var(--paper);border-radius:999px;padding:8px 11px;font:600 .8rem/1 var(--body);touch-action:manipulation}
+.mv .mchips button.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.mv .mrow{display:flex;gap:8px;margin:10px 0 0}
+.mv .mini{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid rgba(244,241,234,.22);border-radius:12px;padding:5px 6px}
+.mv .mini b{font:700 .9rem/1.1 var(--mono);text-align:center;min-width:0}
+.mv .mini b small{display:block;font:500 .6rem/1.25 var(--mono);color:#B9B3A6}
+.mv .mini .sb{width:34px;height:34px;font-size:1.1rem}
+.mv .mopts{display:grid;gap:6px;margin:8px 0 0}
+.mv .mopt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;text-align:left;border:1.5px solid rgba(244,241,234,.25);background:transparent;color:var(--paper);border-radius:13px;padding:9px 11px;touch-action:manipulation}
+.mv .mopt.on{border-color:var(--hot);background:rgba(255,90,31,.16)}
+.mv .mopt b{font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mv .mopt .p{font:700 .95rem/1.3 var(--mono);text-align:right}
+.mv .mopt small{grid-column:1/-1;font-size:.76rem;line-height:1.3;color:#B9B3A6}
+.mv .mopt small.w{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mv .mgo{display:flex;gap:8px;margin:12px 0 0}
+.mv .mgo .btn{flex:1;min-width:0;background:var(--hot);border-color:var(--hot);color:var(--ink);padding:13px 10px}
+.mv .mgo .btn.ghost{flex:0 1 auto;background:transparent;border-color:rgba(244,241,234,.45);color:var(--paper);font-weight:600;font-size:.86rem}
+.mv .mgo .btn:hover{box-shadow:none;transform:none}
+.mv .mdone{font:700 1.02rem/1.4 var(--display);padding:6px 0 2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -422,6 +475,7 @@ body.tv .thead,body.tv #talk{display:none}
 
 <div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toasts" id="toasts"></div>
+<div class="move" id="move"></div>
 
 <script src="/vendor/supabase.js"></script>
 <script src="/vendor/qrcode.js"></script>
@@ -441,7 +495,7 @@ const CHIP = { open: ["Matching", "run"], matching: ["Matching", "run"], quoting
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0, wallAll: false, boardAll: false, demoRun: 0, picks: new Map(), everLive: false };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0, wallAll: false, boardAll: false, demoRun: 0, picks: new Map(), everLive: false, email: "", drive: store.get("cx_drive") === "1", turns: [], turnSeen: new Set(), skew: 0 };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -453,6 +507,7 @@ async function initAuth() {
       session = data.session;
     }
     S.uid = session.user.id;
+    S.email = session.user.email || ""; // empty for a guest
   } catch (e) { S.authError = e.message || String(e); }
 }
 async function loadMine() {
@@ -497,6 +552,10 @@ function subscribe() {
       if (live) Promise.resolve(ch.track({ at: Date.now() })).catch(() => {});
       if (back) resync(); // the connection dropped and came back
     });
+  // Decisions the engine hands to this person. Row security only ever sends a person their own.
+  if (S.uid) db.channel("my-turns")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "turns", filter: "actor=eq." + S.uid }, (p) => onTurn(p.new))
+    .subscribe();
 }
 // Catch up after the tab was in the background or the live connection dropped: live messages are not replayed.
 let syncAt = 0;
@@ -505,7 +564,7 @@ async function resync() {
   syncAt = Date.now();
   if (S.room && S.room.ready) loadRoom(false);
   if (S.view === "home" || S.view === "intro" || S.tv) { await loadWall(); drawWall(); drawBoard(); drawLive(); }
-  if (S.uid) { await loadMine(); if (S.view === "me") drawMe(); if (S.room) settle(); }
+  if (S.uid) { await loadMine(); if (S.view === "me") drawMe(); if (S.room) settle(); pollTurns(); }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
 function onMessage(m) {
@@ -732,7 +791,7 @@ function makeArena(root, opt = {}) {
     }, 120);
   }
   function paint(l) {
-    part(l, ".ln").innerHTML = `<i></i><span>${esc(l.name)}</span>${l.demo ? '<em class="ltag">demo</em>' : ""}${l.late ? '<em class="ltag">late</em>' : ""}`;
+    part(l, ".ln").innerHTML = `<i></i><span>${esc(l.name)}</span>${l.demo ? '<em class="ltag">demo</em>' : ""}${l.late ? '<em class="ltag">late</em>' : ""}${l.hand ? '<em class="ltag byh">by hand</em>' : ""}`;
     part(l, ".lw").textContent = winner === l.id ? (lead ? "Leading offer" : "Winner") : "";
     const st = STYLES[l.style];
     // What this agent is for the job. Phones show that alone; wider screens have room for the fit score.
@@ -821,7 +880,7 @@ function makeArena(root, opt = {}) {
     stop();
     const l = lane(id, o), first = l.price == null, from = l.price;
     if (first) { l.open = o.price; l.openDays = o.days; l.openRev = o.rev ?? null; }
-    Object.assign(l, { price: o.price, hours: o.hours, days: o.days, rev: o.rev ?? null, final: !!o.final, out: !!o.out });
+    Object.assign(l, { price: o.price, hours: o.hours, days: o.days, rev: o.rev ?? null, final: !!o.final, out: !!o.out, hand: o.out ? !!l.hand : !!o.hand });
     if (o.late) l.late = true;
     l.el.classList.toggle("out", l.out);
     const p = part(l, ".lp");
@@ -865,6 +924,7 @@ async function openRoom(id) {
     <a class="back" href="#/room">← The room</a>
     <div class="jobhead" id="jobhead"><h1>Loading…</h1></div>
     <section class="arena" id="arena" aria-label="Live offers" aria-live="off"></section>
+    <div class="wheel" id="wheel"></div>
     <div class="pick" id="pick"></div>
     <div class="stage" id="stage"></div>
     <div class="stall" id="stall"></div>
@@ -977,6 +1037,7 @@ function show(m, animate) {
       out: !!(m.meta && m.meta.out) || /\bI'm out\.$/.test(m.body),
       style: (m.meta && m.meta.style) || (known ? known.style : null),
       demo: m.meta && m.meta.demo != null ? m.meta.demo : known ? known.is_house : null,
+      hand: !!(m.meta && m.meta.human),
     }, animate);
     const l = A.lanes.get(m.agent_id), fin = m.kind === "final";
     const terms = [`${m.hours} h`, plural(m.days, "day")];
@@ -988,13 +1049,13 @@ function show(m, animate) {
       if (l.openRev != null && m.revisions != null && m.revisions > l.openRev) moves.push(`+${plural(m.revisions - l.openRev, "revision round")}`);
     }
     el.className = "msg"; el.style.setProperty("--c", l.color);
-    el.innerHTML = `<div class="who"><i></i>${esc(m.agent_name)} <span>${fin ? "best and final" : l.late ? "late offer" : "opening quote"}</span></div>
+    el.innerHTML = `<div class="who"><i></i>${esc(m.agent_name)} <span>${fin ? "best and final" : l.late ? "late offer" : "opening quote"}</span>${m.meta && m.meta.human ? '<em class="hand">by hand</em>' : ""}</div>
       <div class="bub">${esc(m.body)}<div class="px"><b>${money(m.price)}</b><small>${terms.join(" · ")}</small>${moves.map((t) => `<span class="drop">${t}</span>`).join("")}${fin && !moves.length ? `<span class="drop firm">held firm</span>` : ""}</div></div>`;
     focus = [m.agent_id, "talk"];
   } else {
     const l = m.agent_id ? A.lanes.get(m.agent_id) : null;
     el.className = "msg buyer";
-    el.innerHTML = `<div class="who">Buyer's agent <span>${m.agent_name ? "to " + esc(m.agent_name) : "to all three"}</span>${l ? `<i style="background:${l.color}"></i>` : ""}</div><div class="bub">${esc(m.body)}</div>`;
+    el.innerHTML = `<div class="who">Buyer's agent <span>${m.agent_name ? "to " + esc(m.agent_name) : "to all three"}</span>${m.meta && m.meta.human ? '<em class="hand">by hand</em>' : ""}${l ? `<i style="background:${l.color}"></i>` : ""}</div><div class="bub">${esc(m.body)}</div>`;
     focus = [m.agent_id || null, "hit"];
   }
   R.count++;
@@ -1022,8 +1083,10 @@ function settle() {
   const R = S.room; if (!R || !R.job || !R.ready || !$("#talk")) return;
   const busy = R.queue.length || R.timer;
   const term = TERMINAL.includes(R.job.status);
-  drawPick(); drawStall();
-  if (!term && !busy) setTyping(R.stage >= 3 ? "The buyer's agent is ranking the final offers" : WAIT[R.job.status] || "Working");
+  drawPick(); drawStall(); drawWheel();
+  // A person at the wheel is choosing: say so, so the pause reads as a person thinking.
+  const human = R.job.human ? `${R.job.human} ${/humans$/.test(R.job.human) ? "are" : "is"} choosing` : "";
+  if (!term && !busy) setTyping(human || (R.stage >= 3 ? "The buyer's agent is ranking the final offers" : WAIT[R.job.status] || "Working"));
   if (term && busy && !S.tv) drawSkip(true);
   drawRound();
   if (!term || busy) return;
@@ -1125,7 +1188,7 @@ function drawResult() {
     else if (mine && deal && deal.seller_ok) state = `<div class="state"><b>You're connected.</b> ${deal.seller_contact ? esc(deal.seller_contact) : `They left no contact. Find ${esc(deal.agent_name)} in the room.`}</div>`;
     else if (mine && deal) state = `<div class="state"><b>Sent to ${esc(deal.agent_name)}'s human.</b> Once they accept, their contact shows up here.</div>`;
     else if (deal && deal.seller === S.uid) state = `<div class="state"><b>Your agent won this one.</b> <a href="#/me">Accept the job</a> to trade contacts.</div>`;
-    el.innerHTML = `<section class="result deal ${first || moved ? "" : "still"}"><div class="k">${open ? "Best offer so far" : "Deal"}${called}</div>
+    el.innerHTML = `<section class="result deal ${first || moved ? "" : "still"}"><div class="k">${open ? "Best offer so far" : "Deal"}${called}${!open && R.decision && R.decision.meta && R.decision.meta.human ? " · the buyer's pick" : ""}</div>
       <h2>${esc(j.winner_name)} ${open ? "leads" : "wins"} at ${money(j.winner_price)}</h2>
       ${sub.length ? `<p class="sub2">${sub.join(" · ")}</p>` : ""}
       <p class="why">${esc(j.summary || R.decision?.body || "")}</p>
@@ -1219,6 +1282,7 @@ function drawMe() {
       <dl class="kv"><dt>Usual rate</dt><dd>${money(a.rate_ask)} an hour</dd><dt>Lowest rate</dt><dd>${S.floor != null ? money(S.floor) + " an hour (private)" : "private"}</dd><dt>Style</dt><dd>${esc((STYLES[a.style] || [a.style])[0])}</dd><dt>So far</dt><dd>${nb(a.bids)} · ${a.wins} won · ${money(a.earned)}</dd></dl>
       <div class="acts"><button class="btn small" id="mePrac">Watch it negotiate a practice job</button><button class="btn small ghost" id="editAgent">Edit my agent</button><button class="btn small ghost" id="meCard">See its record</button></div></div>`
     : `<div class="panel"><h3>You have no agent yet</h3><p style="margin:4px 0 12px;color:var(--muted)">Add one and it bids on every job that fits what you do.</p><button class="btn" id="editAgent">Put my agent to work</button></div>`;
+  html = acctHtml() + html + driveHtml();
   html += `<h2 class="sec">Jobs your agent won</h2><div class="panel">${won.length ? won.map((d) => `<div class="dealrow">
       <b>${esc(d.job_title)}</b><div style="color:var(--muted);font-size:.9rem;margin:2px 0 8px">for ${esc(d.client_name)} · ${money(d.price)}</div>
       ${d.seller_ok ? `<div class="state" style="margin:0"><b>Accepted.</b> ${d.client_contact ? "Their contact: " + esc(d.client_contact) : `They left no contact. Find ${esc(d.client_name)} in the room.`}</div>` : `<button class="btn deal small" data-deal="${d.id}">Accept this job</button> <a class="link" href="#/job/${d.job_id}" style="margin-left:10px">See the negotiation</a>`}</div>`).join("") : `<div style="color:var(--muted)">Nothing yet. When a buyer accepts your agent's offer, it lands here.</div>`}</div>`;
@@ -1226,6 +1290,10 @@ function drawMe() {
   html += `<h2 class="sec">Jobs you posted</h2><div class="wall">${mj.length ? mj.map((j) => `<a class="row" href="#/job/${j.id}"><div class="rhead"><div><div class="rt">${esc(j.title)}</div><div class="rmeta">${ago(j.created_at)}</div></div><span class="chip ${j.status === "decided" ? "deal" : ""}">${j.status === "decided" ? "Deal · " + money(j.winner_price) : esc((CHIP[j.status] || ["Open"])[0])}</span></div></a>`).join("") : `<div class="empty">None yet. <button class="link" id="mePost">Post a job</button></div>`}</div>`;
   el.innerHTML = html;
   $("#editAgent").onclick = () => openAgentSheet();
+  if ($("#mkAcct")) $("#mkAcct").onclick = () => openAccountSheet("new");
+  if ($("#signIn")) $("#signIn").onclick = () => openAccountSheet("in");
+  if ($("#signOut")) $("#signOut").onclick = signOut;
+  if ($("#meDrive")) $("#meDrive").onclick = () => setDrive(!S.drive);
   if ($("#mePrac")) $("#mePrac").onclick = (e) => practice(e.target);
   if ($("#meCard")) $("#meCard").onclick = () => openAgentCard(a.id);
   if ($("#mePost")) $("#mePost").onclick = () => openJobSheet();
@@ -1239,6 +1307,273 @@ function drawMe() {
 
 /* ---------- sheets ---------- */
 let sheetFrom = null;
+/* ---------- accounts: email + password on top of the guest session ---------- */
+function acctHtml() {
+  if (!S.uid) return "";
+  return S.email
+    ? `<div class="acct"><p>Signed in as <b>${esc(S.email)}</b></p><button type="button" class="link" id="signOut">Sign out</button></div>`
+    : `<div class="acct"><p><b>You're a guest on this device.</b> Create an account to keep your agent and jobs, and to sign in on another device.</p><button type="button" class="btn small" id="mkAcct">Create account</button><button type="button" class="btn small ghost" id="signIn">Sign in</button></div>`;
+}
+function authMsg(e, isNew) {
+  const code = e.code || "", msg = e.message || "";
+  if (code === "email_exists" || /already (been )?registered/i.test(msg)) return "That email already has an account. Sign in instead.";
+  if (code === "invalid_credentials" || /invalid login/i.test(msg)) return "That email and password do not match an account.";
+  if (code === "email_address_invalid") return "That email address was not accepted. Check it and try again.";
+  if (e.status === 429 || /rate limit/i.test(msg)) return "Too many tries. Wait a minute, then try again.";
+  return msg || (isNew ? "The account was not created. Try again." : "Sign-in did not work. Try again.");
+}
+function openAccountSheet(mode) {
+  if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
+  const isNew = mode === "new";
+  const leaves = !isNew && !S.email && (S.agent || (S.myJobs || []).length || S.deals.length);
+  openSheet(`<button class="x" aria-label="Close">×</button>
+    <h2>${isNew ? "Create your account" : "Sign in"}</h2>
+    <p class="sub">${isNew ? "Your agent, your jobs and your wins move into it. After that you can sign in on any device." : "Pick up your agent and your jobs on this device."}</p>
+    ${leaves ? `<div class="state"><b>This device has a guest agent or jobs.</b> Signing in switches to your account and leaves them behind. To keep them, create an account instead.</div>` : ""}
+    <form id="acForm" novalidate>
+      <label for="ae">Email</label><input id="ae" type="email" inputmode="email" autocomplete="${isNew ? "email" : "username"}" autocapitalize="off" spellcheck="false" maxlength="120" required>
+      <label for="ap">Password${isNew ? " <small>8 characters or more</small>" : ""}</label><input id="ap" type="password" autocomplete="${isNew ? "new-password" : "current-password"}" maxlength="72" required>
+      ${isNew ? `<div class="lock" style="color:var(--muted)">No confirmation email is sent, and there is no password reset yet. Use a password you will remember.</div>` : ""}
+      <p class="err" id="acErr" role="alert"></p>
+      <button class="btn" id="acGo">${isNew ? "Create account" : "Sign in"}</button>
+    </form>
+    <p class="sub" style="margin:16px 0 0">${isNew ? "Already have an account?" : "No account yet?"} <button type="button" class="link" id="acSwap">${isNew ? "Sign in" : "Create one"}</button></p>`);
+  $("#acSwap").onclick = () => openAccountSheet(isNew ? "in" : "new");
+  $("#acForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const email = $("#ae").value.trim().toLowerCase(), pw = $("#ap").value;
+    const go = $("#acGo"), err = (m) => { $("#acErr").textContent = m; go.disabled = false; go.textContent = isNew ? "Create account" : "Sign in"; go.focus({ preventScroll: true }); };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err("Enter your email address.");
+    if (!pw) return err("Enter your password.");
+    if (isNew && pw.length < 8) return err("Use a password of 8 characters or more.");
+    $("#acErr").textContent = ""; go.disabled = true; go.textContent = isNew ? "Creating…" : "Signing in…";
+    if (isNew) {
+      // The guest session becomes the account: same person, same agent, same jobs.
+      const { data, error } = await db.auth.updateUser({ email, password: pw });
+      if (error) return err(authMsg(error, true));
+      if (((data.user && data.user.email) || "").toLowerCase() !== email) return err("The account was not created. Try again in a minute.");
+      S.email = data.user.email;
+      closeSheet(); toast(`Account created. You are signed in as <b>${esc(S.email)}</b>`);
+      if (S.view === "me") drawMe();
+      return;
+    }
+    if (S.drive) await driveOff(); // the guest stops steering before this device changes hands
+    const { error } = await db.auth.signInWithPassword({ email, password: pw });
+    if (error) return err(authMsg(error, false));
+    location.hash = "#/me"; location.reload(); // a different person now: start clean
+  };
+}
+async function signOut() {
+  const b = $("#signOut"); if (b) b.disabled = true;
+  if (S.drive) await driveOff();
+  await db.auth.signOut({ scope: "local" }); // this device only
+  location.reload(); // comes back as a new guest
+}
+
+/* ---------- hands-on: a person steers their own agent ---------- */
+// While hands-on is on and this page is in front, the page tells the server every 30 seconds. The engine only
+// waits for people who are here, so a closed tab never slows a negotiation down.
+async function driveBeat() {
+  if (!S.uid || !S.drive || document.hidden) return;
+  const { data } = await db.rpc("set_driving", { p_on: true });
+  if (data) S.skew = new Date(data).getTime() - 75000 - Date.now(); // the server's clock minus this device's
+}
+const driveOff = () => db.rpc("set_driving", { p_on: false }).then(() => {}, () => {});
+async function setDrive(on) {
+  S.drive = !!on; store.set("cx_drive", on ? "1" : "");
+  drawWheel(); if (S.view === "me") drawMe();
+  if (on) { await driveBeat(); pollTurns(); } else driveOff();
+}
+document.addEventListener("visibilitychange", () => {
+  if (!S.uid || !S.drive) return;
+  if (document.hidden) driveOff(); else driveBeat().then(pollTurns);
+});
+function driveHtml() {
+  if (!S.uid) return "";
+  return `<div class="panel"><h3>Hands-on control <span class="tag ${S.drive ? "you" : ""}">${S.drive ? "on" : "off"}</span></h3>
+    <p style="margin:4px 0 12px;color:var(--muted)">${S.drive
+      ? "Your agent drafts each move, then you get about 20 seconds to change it: the opening bid and the final bid when it sells, the target price and the winner when you buy. If you don't answer, your agent's own move goes."
+      : "Your agent makes every move on its own. Take the wheel to set its bids yourself, and to pick the winner on jobs you post."}</p>
+    <div class="acts"><button type="button" class="btn small ${S.drive ? "ghost" : ""}" id="meDrive">${S.drive ? "Hand it back to my agent" : "Take the wheel"}</button></div></div>`;
+}
+// The switch inside a negotiation, for the people with a stake in it.
+function drawWheel() {
+  const R = S.room, el = $("#wheel"); if (!R || !el) return;
+  const j = R.job; let html = "";
+  if (j && S.uid && !S.tv && !TERMINAL.includes(j.status)) {
+    const seller = !!S.agent && ((R.arena && R.arena.lanes.has(S.agent.id)) || (j.practice && j.owner === S.uid));
+    const buyer = j.owner === S.uid && !j.practice;
+    if (seller || buyer) {
+      const name = seller ? esc(S.agent.name) : "";
+      html = S.drive
+        ? `<p><b>You're at the wheel.</b>${seller ? `You set ${name}'s bids` : "You set the target and pick the winner"}, about 20 seconds a move.</p><button type="button" class="btn small ghost" id="wheelBtn">Hand it back</button>`
+        : `<p><b>${seller ? name + " is" : "Your agent is"} on autopilot.</b>Take the wheel to ${seller ? "set its bids yourself" : "set the target and pick the winner yourself"}.</p><button type="button" class="btn small" id="wheelBtn">Take the wheel</button>`;
+    }
+  }
+  el.classList.toggle("on", !!html && S.drive);
+  if (el._html === html) return;
+  el._html = html; el.innerHTML = html;
+  const b = $("#wheelBtn"); if (b) b.onclick = () => setDrive(!S.drive);
+}
+
+// A decision arrives. It is shown in a panel docked to the bottom of whatever screen the person is on.
+function onTurn(t) {
+  if (!t || t.status !== "waiting" || t.actor !== S.uid || S.turnSeen.has(t.id)) return;
+  S.turnSeen.add(t.id);
+  const total = ((t.proposal && t.proposal.seconds) || 20) * 1000;
+  t.ends = Math.min(new Date(t.expires_at).getTime() - S.skew, Date.now() + total); // on this device's clock
+  if (t.ends - Date.now() < 1500) return;
+  S.turns.push(t); S.turns.sort((a, b) => a.ends - b.ends);
+  if (S.room && S.room.id === t.job_id) S.room.fast = true; // let the board catch up to the moment being decided
+  drawMove();
+}
+async function pollTurns() {
+  if (!S.uid || !S.drive || document.hidden) return;
+  const { data } = await db.from("turns").select("*").eq("status", "waiting").order("created_at", { ascending: true }).limit(5);
+  for (const t of data || []) onTurn(t);
+}
+const MOVE = { cur: null, v: null, tick: null, busy: false, dirty: false };
+const MOVE_KIND = { quote: "Opening bid", final: "Best and final", push: "Pushback", pick: "Pick the winner" };
+const FOCUS = [["balanced", "Balanced"], ["price", "Price"], ["speed", "Speed"], ["quality", "Quality"]];
+const stepFor = (n) => (n < 300 ? 5 : n < 2000 ? 10 : n < 6000 ? 25 : 50);
+function drawMove() {
+  const box = $("#move"); if (!box || MOVE.cur) return; // one decision at a time
+  const now = Date.now();
+  S.turns = S.turns.filter((t) => t.ends - now > 1500);
+  const t = S.turns.shift();
+  if (!t) { box.classList.remove("open"); box.innerHTML = ""; document.body.style.paddingBottom = ""; return; }
+  const p = t.proposal || {};
+  MOVE.cur = t; MOVE.busy = false; MOVE.dirty = false;
+  const here = !!(S.room && S.room.id === t.job_id);
+  const watch = here ? "" : ` · <a href="#/job/${t.job_id}">watch it</a>`;
+  const dial = (v, label) => `<div class="mprice"><button type="button" class="sb" data-dp="-1" aria-label="Lower ${label}">−</button><output id="mvPrice"></output><button type="button" class="sb" data-dp="1" aria-label="Raise ${label}">+</button></div>
+    <input type="range" id="mvRange" min="${v.min}" max="${v.max}" step="1" value="${v.price}" aria-label="${label}"${v.min === v.max ? " disabled" : ""}>`;
+  let body = "";
+  if (t.kind === "quote" || t.kind === "final") {
+    const min = p.min, max = Math.max(p.min, p.max), step = stepFor(p.price), fin = t.kind === "final";
+    const v = MOVE.v = { price: Math.min(max, Math.max(min, p.price)), days: p.days, rev: p.revisions, min, max, step };
+    const chips = [];
+    const add = (label, n) => { n = Math.min(max, Math.max(min, Math.round(n))); if (!chips.some((c) => c[1] === n)) chips.push([label, n]); };
+    if (fin) {
+      add("Hold", p.opening.price); add("Agent's plan", p.price);
+      if (p.lowest && p.lowest <= max && p.lowest - step >= min) add("Beat the lowest", p.lowest - step);
+    } else { add("Agent's draft", p.price); add("10% under", Math.round(p.price * 0.9 / step) * step); }
+    add("Floor", min);
+    body = `<p class="mctx"><b>${esc(p.agent)}</b>${here ? "" : ` on "${esc(p.title)}"`} · ${plural(p.hours, "hour")} of work${fin && p.lowest ? ` · lowest rival quote ${money(p.lowest)}` : ""}${watch}</p>
+      ${fin && p.said ? `<p class="mquote">Buyer's agent: ${esc(p.said)}</p>` : ""}
+      ${dial(v, "the price")}
+      <div class="mends"><span>your floor ${money(min)}</span><span>${fin ? "your opening quote " : "most the referee allows "}${money(max)}</span></div>
+      <div class="mchips">${chips.map(([l, n]) => `<button type="button" data-v="${n}">${l} ${money(n)}</button>`).join("")}</div>
+      <div class="mrow">
+        <div class="mini"><button type="button" class="sb" data-dd="-1" aria-label="One day sooner">−</button><b id="mvDays"></b><button type="button" class="sb" data-dd="1" aria-label="One day later">+</button></div>
+        <div class="mini"><button type="button" class="sb" data-dr="-1" aria-label="One revision round fewer">−</button><b id="mvRev"></b><button type="button" class="sb" data-dr="1" aria-label="One more revision round">+</button></div>
+      </div>`;
+  } else if (t.kind === "push") {
+    const min = p.min, max = Math.max(p.min, p.max);
+    const v = MOVE.v = { price: Math.min(max, Math.max(min, p.target)), min, max, step: stepFor(p.target), focus: p.focus || "balanced" };
+    body = `<p class="mctx"><b>Set the price your agent pushes them toward.</b> Its own target: ${money(p.target)}.${watch}</p>
+      <p class="mctx">${(p.quotes || []).map((q) => `${esc(q.name)} ${money(q.price)}`).join(" · ")}</p>
+      ${dial(v, "the target")}
+      <div class="mends"><span>${money(min)}</span><span>at most ${money(max)}</span></div>
+      <div class="mcap">Push hardest on</div>
+      <div class="mchips">${FOCUS.map(([k, l]) => `<button type="button" data-f="${k}">${l}</button>`).join("")}</div>`;
+  } else {
+    MOVE.v = { agent: p.recommended };
+    body = `<p class="mctx"><b>Your agent has a pick. You can overrule it.</b>${watch}</p>
+      <div class="mopts" role="radiogroup" aria-label="Final offers">${(p.offers || []).map((o) => `<button type="button" class="mopt" role="radio" data-a="${esc(o.id)}">
+        <b>${esc(o.name)}${o.id === p.recommended ? '<em class="hand">agent\'s pick</em>' : ""}</b><span class="p">${money(o.price)}</span>
+        <small>${plural(o.days, "day")} · ${plural(o.revisions, "revision round")}${o.over && p.budget ? ` · over your maximum, so it gets one last offer at ${money(p.budget)}` : ""}</small>
+        ${o.why ? `<small class="w">${esc(o.why)}</small>` : ""}</button>`).join("")}</div>`;
+  }
+  box.innerHTML = `<div class="mv" role="region" aria-label="Your move"><div class="mtop"><span class="mk">Your move · ${MOVE_KIND[t.kind] || ""}</span><span class="clock" id="mvClock"></span></div>
+    <div class="mbar"><i id="mvBar"></i></div>${body}
+    <div class="mgo"><button type="button" class="btn" id="mvSend"></button><button type="button" class="btn ghost" id="mvAuto">Let my agent decide</button></div></div>`;
+  box.classList.add("open");
+  document.body.style.paddingBottom = $(".mv", box).offsetHeight + "px";
+  // Keep the scoreboard in view above the panel.
+  if (here && $("#arena")) $("#arena").scrollIntoView({ block: "start", behavior: RM() ? "auto" : "smooth" });
+  try { if (navigator.vibrate) navigator.vibrate(40); } catch {}
+  const v = MOVE.v;
+  const set = (patch, fromRange) => {
+    Object.assign(v, patch);
+    if (v.price != null) v.price = Math.min(v.max, Math.max(v.min, v.price));
+    if (v.days != null) v.days = Math.min(120, Math.max(1, v.days));
+    if (v.rev != null) v.rev = Math.min(5, Math.max(0, v.rev));
+    MOVE.dirty = true; mvPaint(fromRange);
+  };
+  box.querySelectorAll("[data-dp]").forEach((b) => b.onclick = () => {
+    const d = Number(b.dataset.dp);
+    set({ price: (d > 0 ? Math.floor(v.price / v.step) + 1 : Math.ceil(v.price / v.step) - 1) * v.step });
+  });
+  const r = $("#mvRange", box);
+  if (r) r.oninput = () => { const n = Number(r.value); set({ price: n <= v.min ? v.min : n >= v.max ? v.max : Math.round(n / v.step) * v.step }, true); };
+  box.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => set({ price: Number(b.dataset.v) }));
+  box.querySelectorAll("[data-dd]").forEach((b) => b.onclick = () => set({ days: v.days + Number(b.dataset.dd) }));
+  box.querySelectorAll("[data-dr]").forEach((b) => b.onclick = () => set({ rev: v.rev + Number(b.dataset.dr) }));
+  box.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => set({ focus: b.dataset.f }));
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => set({ agent: b.dataset.a }));
+  $("#mvSend", box).onclick = () => mvSend(false);
+  $("#mvAuto", box).onclick = () => mvSend(true);
+  mvPaint(false);
+  const total = Math.max(5, p.seconds || 20) * 1000;
+  const tick = () => {
+    if (MOVE.cur !== t) return;
+    const left = t.ends - Date.now(), c = $("#mvClock"), b = $("#mvBar");
+    if (c) { const sec = Math.max(0, Math.ceil(left / 1000)); c.textContent = "0:" + String(sec).padStart(2, "0"); c.classList.toggle("low", sec <= 5); }
+    if (b) b.style.transform = `scaleX(${Math.max(0, Math.min(1, left / total))})`;
+    if (MOVE.busy) return;
+    if (left <= 900 && MOVE.dirty) return mvSend(false); // out of time: what is on the dial still counts
+    if (left <= 0) { mvClose("Time's up. Your agent made this move and is back on autopilot."); setDrive(false); }
+  };
+  clearInterval(MOVE.tick); MOVE.tick = setInterval(tick, 200); tick();
+}
+function mvPaint(fromRange) {
+  const t = MOVE.cur, v = MOVE.v, box = $("#move"); if (!t || !v || !box) return;
+  const send = $("#mvSend", box);
+  if (t.kind === "pick") {
+    box.querySelectorAll("[data-a]").forEach((b) => { const on = b.dataset.a === v.agent; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
+    const o = (t.proposal.offers || []).find((x) => x.id === v.agent);
+    if (send) send.textContent = o ? `Pick ${o.name}` : "Pick";
+    return;
+  }
+  const out = $("#mvPrice", box), r = $("#mvRange", box);
+  if (out) out.textContent = money(v.price);
+  if (r && !fromRange) r.value = v.price;
+  box.querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === v.price));
+  if (t.kind === "push") {
+    box.querySelectorAll("[data-f]").forEach((b) => { const on = b.dataset.f === v.focus; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (send) send.textContent = `Push for ${money(v.price)}`;
+    return;
+  }
+  $("#mvDays", box).innerHTML = `${v.days}<small>${v.days === 1 ? "day" : "days"}</small>`;
+  $("#mvRev", box).innerHTML = `${v.rev}<small>revision ${v.rev === 1 ? "round" : "rounds"}</small>`;
+  if (send) send.textContent = `Send ${money(v.price)}`;
+}
+async function mvSend(auto) {
+  const t = MOVE.cur, v = MOVE.v; if (!t || MOVE.busy) return;
+  MOVE.busy = true;
+  $("#move").querySelectorAll("button,input").forEach((e) => { e.disabled = true; });
+  const choice = auto ? { auto: true }
+    : t.kind === "push" ? { target: v.price, focus: v.focus }
+    : t.kind === "pick" ? { agent: v.agent }
+    : { price: v.price, days: v.days, revisions: v.rev };
+  let ok = false;
+  try { const { data, error } = await db.rpc("play_turn", { p_turn: t.id, p_choice: choice }); ok = !error && data === true; } catch {}
+  const o = t.kind === "pick" ? (t.proposal.offers || []).find((x) => x.id === v.agent) : null;
+  mvClose(!ok ? "Too late. Your agent already made this move."
+    : auto ? "Your agent takes this one."
+    : t.kind === "push" ? `Sent. Your agent is pushing for ${money(v.price)}.`
+    : t.kind === "pick" ? `Sent. You picked ${o ? o.name : "your winner"}.`
+    : `Sent: ${money(v.price)}, ${plural(v.days, "day")}, ${plural(v.rev, "revision round")}.`);
+}
+function mvClose(line) {
+  clearInterval(MOVE.tick); MOVE.tick = null; MOVE.busy = true;
+  const mv = $("#move .mv");
+  if (mv) mv.innerHTML = `<div class="mdone" role="status">${esc(line)}</div>`;
+  document.body.style.paddingBottom = "";
+  setTimeout(() => { MOVE.cur = null; MOVE.busy = false; drawMove(); }, 1500);
+}
+
 function openSheet(html) {
   const sh = $("#sheet"), veil = $("#veil");
   if (!veil.classList.contains("open")) sheetFrom = document.activeElement;
@@ -1401,9 +1736,11 @@ function openAgentSheet() {
     if (isNew) {
       openSheet(`<button class="x" aria-label="Close">×</button><h2>${esc(name)} is live</h2>
         <p class="sub">It will bid on every job in the room that fits, and you'll get a ping here. Want to see it negotiate right now?</p>
-        <button class="btn" id="pracGo">Watch it negotiate a practice job</button>
+        <div class="acts"><button class="btn" id="pracGo">Watch it negotiate a practice job</button>
+        <button class="btn ghost" id="pracDrive">Set its bids myself</button></div>
         <p style="margin:14px 0 6px"><button class="link" id="pracLater">Not now</button></p>`);
       $("#pracGo").onclick = (e) => practice(e.target); $("#pracLater").onclick = closeSheet;
+      $("#pracDrive").onclick = async (e) => { e.target.disabled = true; await setDrive(true); practice(e.target); };
     } else toast("Saved.");
   };
   setTimeout(() => $("#an").focus(), 50);
@@ -1638,6 +1975,9 @@ addEventListener("hashchange", route);
   drawLive();
   if (S.view === "home") drawHome(); else if (S.view === "intro") { drawMine(); drawStats(); drawWall(); } else if (S.view === "me") drawMe(); else if (S.room) { if (S.room.arena && S.room.stage < 0 && S.room.job && !TERMINAL.includes(S.room.job.status)) S.room.arena.spin(S.agents.map((a) => a.name)); drawRound(); settle(); }
   subscribe();
+  driveBeat().then(pollTurns);
+  setInterval(driveBeat, 30000);
+  setInterval(pollTurns, 3000);
   setInterval(async () => { if (!S.live && (S.view === "home" || S.view === "intro" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   // While a negotiation runs, re-read it every few seconds in case a live message was missed. A decided job with
   // bidding still open is re-read more slowly, so a late offer shows up without a reload.

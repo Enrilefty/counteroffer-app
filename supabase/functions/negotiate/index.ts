@@ -280,7 +280,7 @@ async function run(job: Record<string, any>, feature?: string) {
         `Fit comes first: an agent whose skills clearly cover this work ranks above a cheaper one whose skills do not. ` +
         `Never state a price difference or do arithmetic on prices; quote each price as given. ` +
         `After fit, weigh price and delivery against the ${job.deadline_days}-day deadline. ` +
-        `Any offer above the private maximum budget must rank below every offer within it. ` +
+        `Rank on merit even when an offer is above your maximum; the limit is enforced separately. ` +
         `Give each a why of at most 16 words, then a two-sentence summary for your human that names the winner and the reason.`,
       obj({ order: { type: "array", items: obj({ agent: int, why: str }) }, summary: str }),
     );
@@ -295,40 +295,44 @@ async function run(job: Record<string, any>, feature?: string) {
   const byPrice = agents.map((_, k) => k).sort((x, y) => finals[x].price - finals[y].price);
   for (const k of byPrice) if (!order.some((o) => o.agent === k)) order.push({ agent: k, why: "Ranked by price." });
 
-  let eligible = order.filter((o) => finals[o.agent].price <= budget);
-
-  // 6. Nobody under the limit: one last take-it-or-leave-it counteroffer to the two best-ranked agents.
-  // The referee decides mechanically: an agent can accept only if the number clears its private floor.
-  if (!eligible.length) {
-    let hit = -1;
-    for (const k of order.slice(0, 2).map((o) => o.agent)) { // best fit first, not cheapest first
-      const a = agents[k];
-      await say(job.id, { kind: "pushback", role: "client", agent_id: a.id, agent_name: a.name,
-        body: `Counteroffer: $${budget} for the job as you scoped it. Take it or leave it.` });
-      const floorPrice = finals[k].hours * a.floor;
-      if (budget >= floorPrice) {
-        finals[k] = { ...finals[k], price: budget, held: budget === floorPrice, text: `Deal. $${budget} works for this scope.` };
-        await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
-          body: finals[k].text, price: budget, hours: finals[k].hours, days: finals[k].days, held: finals[k].held });
-        hit = k;
-        break;
-      }
+  // 6. Walk the ranking, best first. An offer within the buyer's limit wins outright. An offer above it gets
+  // one take-it-or-leave-it counteroffer at the limit (two at most per job), so the best fit is not lost to a
+  // cheaper, weaker one. The referee decides mechanically: an agent accepts only if the number clears its floor.
+  const top = order[0].agent;
+  let w = -1, countered = 0, tookCounter = false;
+  const declined: number[] = [];
+  for (const o of order) {
+    const k = o.agent, a = agents[k];
+    if (finals[k].price <= budget) { w = k; break; }
+    if (countered >= 2) continue;
+    countered++;
+    await say(job.id, { kind: "pushback", role: "client", agent_id: a.id, agent_name: a.name,
+      body: `Counteroffer: $${budget} for the job as you scoped it. Take it or leave it.` });
+    const floorPrice = finals[k].hours * a.floor;
+    if (budget >= floorPrice) {
+      finals[k] = { ...finals[k], price: budget, held: budget === floorPrice, text: `Deal. $${budget} works for this scope.` };
       await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
-        body: `I can't do this scope for $${budget}. I'm out.`, price: finals[k].price, hours: finals[k].hours, days: finals[k].days, held: true });
+        body: finals[k].text, price: budget, hours: finals[k].hours, days: finals[k].days, held: finals[k].held });
+      w = k; tookCounter = true;
+      break;
     }
-    if (hit >= 0) {
-      order = [{ agent: hit, why: "Took the counteroffer, the only offer within the budget." }, ...order.filter((o) => o.agent !== hit)];
-      eligible = [order[0]];
-      summary = `${agents[hit].name} took the last counteroffer at $${budget}, delivered in ${finals[hit].days} days. Nobody else came in under the limit.`;
-    }
+    declined.push(k);
+    await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
+      body: `I can't do this scope for $${budget}. I'm out.`, price: finals[k].price, hours: finals[k].hours, days: finals[k].days, held: true });
   }
+  const trim = (t: string) => words(t, 18).replace(/[.\s…]+$/, "");
+  order = order.map((o) =>
+    o.agent === w && tookCounter
+      ? { agent: o.agent, why: o.agent === top ? "Best fit for the job, and took the counteroffer." : "Took the counteroffer." }
+      : declined.includes(o.agent) ? { agent: o.agent, why: `${trim(o.why)}. Turned down the counteroffer.` } : o);
+  if (w >= 0) order = [order.find((o) => o.agent === w)!, ...order.filter((o) => o.agent !== w)];
 
   for (const o of order) {
     await say(job.id, { kind: "note", role: "client", agent_id: agents[o.agent].id, agent_name: agents[o.agent].name,
-      body: words(o.why, 20), price: finals[o.agent].price, hours: finals[o.agent].hours, days: finals[o.agent].days });
+      body: words(o.why, 26), price: finals[o.agent].price, hours: finals[o.agent].hours, days: finals[o.agent].days });
   }
 
-  if (!eligible.length) {
+  if (w < 0) {
     const best = Math.min(...finals.map((f) => f.price));
     await say(job.id, { kind: "decision", role: "referee",
       body: `No deal. The best final offer was $${best} and nobody could take the last counteroffer. Raise the budget or trim the job, then post it again.`,
@@ -337,10 +341,16 @@ async function run(job: Record<string, any>, feature?: string) {
       summary: `No deal: the best final offer was $${best}, above the buyer's limit.` });
     return;
   }
-  const w = eligible[0].agent;
   const saved = Math.max(0, openings[w].price - finals[w].price);
-  if (!summary || eligible[0] !== order[0]) {
-    summary = `${agents[w].name} wins at $${finals[w].price}, delivered in ${finals[w].days} days. ${words(eligible[0].why, 20)}`;
+  const outranked = w !== top ? ` ${agents[top].name} ranked higher but could not get under the limit.` : "";
+  if (tookCounter) {
+    summary = w === top
+      ? `${agents[w].name} was the best fit and took a last counteroffer at $${budget}, delivered in ${finals[w].days} days.`
+      : `${agents[w].name} took the last counteroffer at $${budget}, delivered in ${finals[w].days} days.${outranked}`;
+  } else if (w !== top) {
+    summary = `${agents[w].name} wins at $${finals[w].price}, delivered in ${finals[w].days} days.${outranked}`;
+  } else if (!summary) {
+    summary = `${agents[w].name} wins at $${finals[w].price}, delivered in ${finals[w].days} days. ${words(order[0].why, 20)}`;
   }
   await say(job.id, { kind: "decision", role: "client", agent_id: agents[w].id, agent_name: agents[w].name,
     body: summary, price: finals[w].price, hours: finals[w].hours, days: finals[w].days });

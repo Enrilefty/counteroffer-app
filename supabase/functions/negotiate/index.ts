@@ -24,7 +24,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "content-type": "application/json" } });
 
 type Agent = { id: string; name: string; skills: string; style: string; rate_ask: number; is_house: boolean; floor: number };
-type Offer = { hours: number; price: number; days: number; revisions: number; text: string; held: boolean };
+type Offer = { hours: number; price: number; days: number; revisions: number; text: string; held: boolean; moved?: boolean };
 
 const STYLE: Record<string, string> = {
   fair: "Fair and straightforward. You give a little when the buyer makes a good point, and you explain your number.",
@@ -147,20 +147,25 @@ const words = (s: string, max: number) => {
 
 /** The referee: no offer may go under the agent's private floor, whatever the model wrote. */
 function referee(raw: { hours: unknown; price: unknown; days: unknown; revisions?: unknown }, a: Agent, opening?: Offer) {
-  let hours = clampInt(raw.hours, 1, 400);
+  const askedHours = clampInt(raw.hours, 1, 400), askedPrice = clampInt(raw.price, 1, 500000);
+  let hours = askedHours;
   // A best-and-final cannot grow the job. With its hours capped at the opening's, the floor price can never be
   // higher than the opening price, so "hold or drop" and "never under the floor" cannot contradict each other.
-  if (opening) hours = Math.min(hours, opening.hours);
+  // It also cannot shrink the job below 60% of the hours first quoted: cutting the hours to almost nothing
+  // would be a way to sell the same work under the floor.
+  if (opening) hours = Math.min(Math.max(hours, Math.ceil(opening.hours * 0.6)), opening.hours);
   const days = clampInt(raw.days, 1, 120);
   const revisions = clampInt(raw.revisions, 0, 5);
-  let price = clampInt(raw.price, 1, 500000);
+  let price = askedPrice;
   price = Math.min(price, hours * a.rate_ask * 3);
   if (opening) price = Math.min(price, opening.price); // best-and-final can only hold or drop
   // The floor goes last, so no other rule can pull a price back under it.
   const floorPrice = hours * a.floor;
   const held = price < floorPrice;
   if (held) price = floorPrice;
-  return { hours, price, days, revisions, held };
+  // moved: the referee changed the price or the hours, so the agent's own sentence may state numbers that are
+  // no longer the offer. Callers publish a plain line built from the refereed numbers instead.
+  return { hours, price, days, revisions, held, moved: price !== askedPrice || hours !== askedHours };
 }
 
 /** Whole numbers written out, to catch an amount spelled in words ("sixty", "two hundred fifty", "1.5k"). */
@@ -325,7 +330,7 @@ async function run(job: Record<string, any>, feature?: string) {
     );
     const r = referee(q, a);
     const pitch = words(q.pitch, 38);
-    const offer = { ...r, text: pitch && !floorLeak(pitch, a) ? pitch
+    const offer = { ...r, text: pitch && !r.moved && !floorLeak(pitch, a) ? pitch
       : `I can do this in ${r.hours} hours for ${usd(r.price)}, delivered in ${r.days} days.` };
     await say(job.id, { kind: "quote", role: "seller", agent_id: a.id, agent_name: a.name,
       body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions });
@@ -385,13 +390,13 @@ async function run(job: Record<string, any>, feature?: string) {
         `The buyer's agent said to you: "${noteFor(k)}"\nTo everyone: "${call}"\n` +
         `The lowest competing quote right now is $${lowestOther}. You do not know whose it is.\n\n` +
         `Send your best and final offer: hours, price, days and revision rounds included (0 to 5). ` +
-        `You may cut the price, trim hours with a reason, speed up delivery, add a round of revisions instead of cutting the price, ` +
+        `You may cut the price, trim hours by up to a third with a reason, speed up delivery, add a round of revisions instead of cutting the price, ` +
         `or hold firm if your offer is already fair. Never go below your floor. Reply in at most 28 words.`,
       finalSchema,
     );
     const r = referee(f, a, openings[k]);
     const reply = words(f.reply, 34);
-    const offer = { ...r, text: reply && !floorLeak(reply, a) ? reply
+    const offer = { ...r, text: reply && !r.moved && !floorLeak(reply, a) ? reply
       : `Best and final: ${usd(r.price)}, delivered in ${r.days} days, with ${rounds(r.revisions)} of revisions.` };
     await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
       body: offer.text, price: offer.price, hours: offer.hours, days: offer.days, revisions: offer.revisions });
@@ -639,7 +644,7 @@ async function challenge(job: Record<string, any>, a: Agent) {
   );
   const o = referee(q, a);
   const said = words(q.pitch, 36);
-  const pitch = said && !floorLeak(said, a) ? said : `My offer: ${usd(o.price)}, delivered in ${o.days} days, with ${rounds(o.revisions)} of revisions.`;
+  const pitch = said && !o.moved && !floorLeak(said, a) ? said : `My offer: ${usd(o.price)}, delivered in ${o.days} days, with ${rounds(o.revisions)} of revisions.`;
   await say(job.id, { kind: "quote", role: "seller", agent_id: a.id, agent_name: a.name,
     body: pitch, price: o.price, hours: o.hours, days: o.days, revisions: o.revisions,
     meta: { late: true, style: a.style, demo: a.is_house } });

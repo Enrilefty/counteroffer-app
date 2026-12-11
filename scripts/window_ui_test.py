@@ -36,7 +36,7 @@ with sync_playwright() as p:
         buyer.wait_for_selector("#skip button", timeout=20000)
         buyer.click("#skip button")
         buyer.wait_for_selector(".result", timeout=20000)
-        print("replay boxes:", [e.inner_text() for e in buyer.query_selector_all(".msg.ref .cap")], "| tiles:", [t.inner_text().replace("\n", " ") for t in buyer.query_selector_all("#tiles .tile")])
+        print("replay boxes:", [e.inner_text() for e in buyer.query_selector_all("#talk .msg.ref .cap")], "| tiles:", [t.inner_text().replace("\n", " ") for t in buyer.query_selector_all("#arena .lane")])
         print("replay result:", text(buyer, ".result h2"), "| first in ranking:", text(buyer, ".rank li >> nth=0")[:80])
         buyer.screenshot(path=os.path.join(OUT, "22-late-replay.png"), full_page=True)
 
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     buyer.wait_for_timeout(300)
     buyer.screenshot(path=os.path.join(OUT, "22-job-form.png"))
     buyer.click("#jgo")
-    buyer.wait_for_selector("#tiles", timeout=20000)
+    buyer.wait_for_selector("#arena .lane", timeout=20000)
     job_id = buyer.url.split("#/job/")[-1][:36]
     print("job:", job_id)
     t0 = time.time()
@@ -85,9 +85,9 @@ with sync_playwright() as p:
     while time.time() - t2 < 45 and "the lead" not in (buyer.inner_text("#talk") or ""):
         time.sleep(0.5)
     buyer.wait_for_timeout(4000)
-    print(f"late offer shown to the buyer after {time.time() - t1:.0f}s | boxes:", [e.inner_text() for e in buyer.query_selector_all(".msg.ref .cap")])
-    print("last referee line:", (buyer.query_selector_all(".msg.ref .bub")[-1].inner_text().replace("\n", " ")[:200]) if buyer.query_selector_all(".msg.ref .bub") else "")
-    print("tiles:", [t.inner_text().replace("\n", " ") for t in buyer.query_selector_all("#tiles .tile")])
+    print(f"late offer shown to the buyer after {time.time() - t1:.0f}s | boxes:", [e.inner_text() for e in buyer.query_selector_all("#talk .msg.ref .cap")])
+    print("last referee line:", (buyer.query_selector_all("#talk .msg.ref .bub")[-1].inner_text().replace("\n", " ")[:200]) if buyer.query_selector_all("#talk .msg.ref .bub") else "")
+    print("tiles:", [t.inner_text().replace("\n", " ") for t in buyer.query_selector_all("#arena .lane")])
     print("result now:", text(buyer, ".result .k"), "|", text(buyer, ".result h2"), "| ranking:", [e.inner_text().replace("\n", " ")[:60] for e in buyer.query_selector_all(".rank li")])
     print("buyer pings:", [t.inner_text().replace("\n", " ")[:100] for t in buyer.query_selector_all(".toast")])
     print("overflow-x:", buyer.evaluate("document.documentElement.scrollWidth > innerWidth"))

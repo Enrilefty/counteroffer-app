@@ -22,7 +22,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)[:300]))
     if what == "tv":
         page.goto(URL + "#/tv", wait_until="networkidle")
-        page.wait_for_selector("#tiles .tile:not(.skel)", timeout=20000)
+        page.wait_for_selector("#arena .lane:not(.spin)", timeout=20000)
         page.wait_for_timeout(5000)
         page.screenshot(path=os.path.join(OUT, "tv-1.png"))
         first = page.inner_text("#jobhead h1")
@@ -35,10 +35,10 @@ with sync_playwright() as p:
         page.screenshot(path=os.path.join(OUT, "tv-3.png"))
     else:
         page.goto(URL, wait_until="networkidle")
-        page.wait_for_selector("#demo .tile", timeout=20000)
+        page.wait_for_selector("#demoArena .lane", timeout=20000)
         print("intro:", page.inner_text(".ihero h1").replace("\n", " "), "| steps:", len(page.query_selector_all(".steps3 li")))
         if what == "room":
-            page.click("a.btn.ghost[href='#/room']")
+            page.evaluate("location.hash = '#/room'")
             page.wait_for_selector("#board li", timeout=20000)
             page.wait_for_selector("#wall .row", timeout=20000)
             print("room:", page.inner_text(".roomh").replace("\n", " "), "| jobs shown:", len(page.query_selector_all("#wall .row")), "| agents shown:", len(page.query_selector_all("#board li")))

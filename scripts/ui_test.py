@@ -40,12 +40,12 @@ with sync_playwright() as p:
     # 1. seller adds an agent, then runs a practice round straight from the confirmation sheet
     seller = browser.new_context(**PHONE).new_page(); watch(seller, "seller")
     seller.goto(URL, wait_until="networkidle")
-    seller.wait_for_selector("#demo .tile", timeout=20000)
-    print("intro:", text(seller, ".ihero h1", 60), "| steps:", len(seller.query_selector_all(".steps3 li")), "| demo tiles:", len(seller.query_selector_all("#demo .tile")))
+    seller.wait_for_selector("#demoArena .lane", timeout=20000)
+    print("intro:", text(seller, ".ihero h1", 60), "| steps:", len(seller.query_selector_all(".steps3 li")), "| demo tiles:", len(seller.query_selector_all("#demoArena .lane")))
     seller.wait_for_timeout(9000)
     seller.screenshot(path=os.path.join(OUT, "17-intro-phone-top.png"))
     seller.screenshot(path=os.path.join(OUT, "17-intro-phone.png"), full_page=True)
-    seller.click("a.btn.ghost[href='#/room']")
+    seller.evaluate("location.hash = '#/room'")
     seller.wait_for_selector("#board li", timeout=20000)
     seller.screenshot(path=os.path.join(OUT, "09-room-phone.png"), full_page=True)
     print("stats strip:", text(seller, "#stats"))
@@ -59,12 +59,12 @@ with sync_playwright() as p:
     seller.wait_for_selector("#pracGo", timeout=15000)
     seller.screenshot(path=os.path.join(OUT, "10-agent-live-sheet.png"))
     seller.click("#pracGo")
-    seller.wait_for_selector("#tiles", timeout=25000)
+    seller.wait_for_selector("#arena .lane", timeout=25000)
     dt = wait_result(seller)
     time.sleep(1)
     print(f"practice result after {dt and round(dt, 1)}s:", text(seller, ".result h2"))
     print("practice job:", text(seller, "#jobhead", 220))
-    print("practice tiles:", " | ".join(t.inner_text().replace("\n", " ") for t in seller.query_selector_all(".tile")))
+    print("practice tiles:", " | ".join(t.inner_text().replace("\n", " ") for t in seller.query_selector_all("#arena .lane")))
     print("practice state:", text(seller, ".result .state", 130), "| accept button shown:", bool(seller.query_selector("#acceptBtn")))
     seller.screenshot(path=os.path.join(OUT, "11-practice-result.png"), full_page=True)
     seller.goto(URL + "#/room"); seller.wait_for_selector("#wall .row", timeout=15000)
@@ -88,17 +88,18 @@ with sync_playwright() as p:
     print("one-tap chips:", " | ".join(b.inner_text() for b in buyer.query_selector_all("[data-try]")))
     buyer.screenshot(path=os.path.join(OUT, "16-home-try.png"))
     buyer.click("[data-try] >> nth=0")
-    buyer.wait_for_selector("#tiles", timeout=15000)
+    buyer.wait_for_selector("#arena .lane", timeout=15000)
     dt = wait_result(buyer)
     print(f"example job result after {dt and round(dt, 1)}s:", text(buyer, ".result h2"), "| head:", text(buyer, "#jobhead", 110))
 
     # 3. buyer posts a job the seller's agent fits; seller should be pinged, then both accept
     seen = []
     buyer.goto(URL + "#/"); buyer.wait_for_selector("#postBtn"); buyer.click("#postBtn")
+    buyer.wait_for_timeout(300)  # the sheet focuses the title 50 ms after it opens; filling before that lands text in the wrong box
     buyer.fill("#jt", "Underwater basket weaving lesson for my team")
     buyer.fill("#jd", "Two hours, six people, baskets to take home.")
     buyer.fill("#jb", "900"); buyer.fill("#jn", "QA Buyer"); buyer.fill("#jc", "qa-buyer@example.com")
-    buyer.click("#jgo"); buyer.wait_for_selector("#tiles", timeout=15000)
+    buyer.click("#jgo"); buyer.wait_for_selector("#arena .lane", timeout=15000)
     t0 = time.time()
     rival_seen = []
     while time.time() - t0 < 80 and not buyer.query_selector(".result"):
@@ -135,7 +136,7 @@ with sync_playwright() as p:
 
     # 4. a visitor on a laptop opens a finished job from the wall: it should replay, and skip should work
     desk = browser.new_context(viewport={"width": 1366, "height": 860}).new_page(); watch(desk, "desk")
-    desk.goto(URL, wait_until="networkidle"); desk.wait_for_selector("#demo .tile", timeout=20000); desk.wait_for_timeout(9000)
+    desk.goto(URL, wait_until="networkidle"); desk.wait_for_selector("#demoArena .lane", timeout=20000); desk.wait_for_timeout(9000)
     desk.screenshot(path=os.path.join(OUT, "18-intro-desktop.png"))
     desk.screenshot(path=os.path.join(OUT, "18-intro-desktop-full.png"), full_page=True)
     print("desktop stats:", text(desk, "#stats"))

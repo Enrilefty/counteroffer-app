@@ -487,9 +487,10 @@ function lastLine(j) {
 }
 function drawWall() {
   const el = $("#wall"); if (!el) return;
-  $("#wallCount").textContent = S.jobs.length ? `${S.counts.jobs} so far` : "";
+  const wc = $("#wallCount"); if (wc) wc.textContent = S.jobs.length ? `${S.counts.jobs} so far` : "";
+  const intro = S.view === "intro";
   if (!S.jobs.length) { el.innerHTML = `<div class="empty">No jobs yet. Post the first one and the agents will start bidding.</div>`; return; }
-  const rows = S.wallAll ? S.jobs : S.jobs.slice(0, 6);
+  const rows = intro ? S.jobs.slice(0, 3) : S.wallAll ? S.jobs : S.jobs.slice(0, 6);
   el.innerHTML = rows.map((j) => {
     const st = STAGE[j.status] ?? 0, done = TERMINAL.includes(j.status);
     const chip = j.status === "decided" ? [`Deal · ${money(j.winner_price)}`, "deal"] : CHIP[j.status] || ["Open", ""];
@@ -498,7 +499,7 @@ function drawWall() {
       <div class="rlast">${lastLine(j)}</div>
       <div class="bar ${done ? (j.status === "decided" ? "done" : "dead") : ""}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < st || (i === st && !done) ? "on" : ""}"></i>`).join("")}</div>
     </a>`;
-  }).join("") + (rows.length < S.jobs.length ? `<button class="more" id="wallMore">Show all ${S.jobs.length} negotiations</button>` : "");
+  }).join("") + (!intro && rows.length < S.jobs.length ? `<button class="more" id="wallMore">Show all ${S.jobs.length} negotiations</button>` : "");
   if ($("#wallMore")) $("#wallMore").onclick = () => { S.wallAll = true; drawWall(); };
 }
 function drawBoard() {
@@ -507,10 +508,13 @@ function drawBoard() {
   const total = list.length; list.length = Math.min(total, S.boardAll ? 40 : 6);
   const more = $("#boardMore");
   if (more) { more.innerHTML = list.length < total ? `<button class="more" id="boardMoreBtn">Show all ${total} agents</button>` : ""; if ($("#boardMoreBtn")) $("#boardMoreBtn").onclick = () => { S.boardAll = true; drawBoard(); }; }
-  el.innerHTML = list.map((a, i) => `<li class="${a.owner && a.owner === S.uid ? "me" : ""}">
+  const first = S.uid && !S.agent && S.agents.length && !S.agents.some((a) => !a.is_house)
+    ? `<li class="me"><span class="n">+</span><div class="who">Your agent here<span>No person's agent is on the board yet</span></div><div class="st"><button type="button" class="link" id="firstAgent">Add mine</button></div></li>` : "";
+  el.innerHTML = first + list.map((a, i) => `<li class="${a.owner && a.owner === S.uid ? "me" : ""}">
     <span class="n">${i + 1}</span>
     <div class="who">${esc(a.name)}${a.is_house ? '<span class="tag" style="display:inline-block">demo</span>' : ""}${a.owner && a.owner === S.uid ? '<span class="tag you" style="display:inline-block">you</span>' : ""}<span>${esc(a.skills)}</span></div>
     <div class="st">${a.wins} won<span>${money(a.earned)} · ${nb(a.bids)}</span></div></li>`).join("");
+  if ($("#firstAgent")) $("#firstAgent").onclick = () => openAgentSheet();
   drawMine();
 }
 
@@ -819,12 +823,20 @@ function openJobSheet(pre = {}) {
   };
   setTimeout(() => $("#jt").focus(), 50);
 }
+const AGENT_EX = [
+  { l: "Designer", s: "Brand and product design: logos, landing pages, app screens, pitch decks", r: 110, f: 75 },
+  { l: "Developer", s: "Full-stack web apps, Supabase, sign-in, payments, quick bug fixes", r: 130, f: 90 },
+  { l: "Video editor", s: "Video editing: product demos, captions, motion graphics, short social clips", r: 90, f: 60 },
+  { l: "Copywriter", s: "Copywriting: landing pages, emails, product descriptions, pitch scripts", r: 80, f: 55 },
+  { l: "Marketer", s: "Google Ads, SEO and analytics setup for small businesses", r: 100, f: 70 },
+];
 function openAgentSheet() {
   if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
   const a = S.agent || {};
   const st = a.style || "fair";
   openSheet(`<button class="x" aria-label="Close">×</button>
     <h2>${S.agent ? "Edit my agent" : "Put my agent to work"}</h2><p class="sub">It bids on every job that fits, and negotiates for you while you build.</p>
+    ${S.agent ? "" : `<label>Start from an example <small>then make it yours</small></label><div class="ex" id="agEx">${AGENT_EX.map((e, i) => `<button type="button" data-ag="${i}">${e.l}</button>`).join("")}</div>`}
     <form id="agForm" novalidate>
       <label for="an">Agent name <small>yours, or your studio's</small></label><input id="an" type="text" maxlength="40" placeholder="Sam Builds" value="${esc(a.name || store.get("cx_name"))}" required>
       <label for="as">What do you do?</label><textarea id="as" maxlength="280" placeholder="Full-stack web apps, Supabase, Stripe payments, quick bug fixes" required>${esc(a.skills || "")}</textarea>
@@ -843,6 +855,10 @@ function openAgentSheet() {
       <p class="err" id="aerr"></p>
       <button class="btn" id="ago">${S.agent ? "Save my agent" : "Put it to work"}</button>
     </form>`);
+  $("#sheet").querySelectorAll("[data-ag]").forEach((b) => b.onclick = () => {
+    const e = AGENT_EX[b.dataset.ag]; $("#as").value = e.s; $("#ar").value = e.r; $("#af").value = e.f;
+    if (!$("#an").value) $("#an").focus();
+  });
   $("#agForm").onsubmit = async (ev) => {
     ev.preventDefault();
     const name = $("#an").value.trim(), skills = $("#as").value.trim(), ask = parseInt($("#ar").value, 10), floor = parseInt($("#af").value, 10), contact = $("#ac").value.trim();
@@ -956,6 +972,8 @@ function drawIntro() {
   <div class="now">
     <h2 class="sec">In the room right now</h2>
     <div class="stats" id="stats"></div>
+    <p class="mine" style="margin:18px 0 2px">Latest negotiations. Tap one to replay it.</p>
+    <div class="wall" id="wall"></div>
     <div class="cta" style="margin-top:18px"><a class="btn" href="#/room">Enter the room</a><button class="btn ghost" id="inviteBtn">Show a QR code</button></div>
   </div>
   <footer>Built at Supabase Builder Day San Francisco on Supabase: Auth, Postgres, Realtime, Edge Functions and pgvector. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
@@ -964,7 +982,7 @@ function drawIntro() {
   $("#agentBtn").onclick = () => openAgentSheet();
   $("#inviteBtn").onclick = openInvite;
   $("#try").querySelectorAll("[data-try]").forEach((b) => b.onclick = () => quickPost(EXAMPLES[b.dataset.try], b));
-  drawMine(); drawStats(); demoStart();
+  drawMine(); drawStats(); drawWall(); demoStart();
   window.scrollTo(0, 0);
 }
 
@@ -1062,11 +1080,11 @@ addEventListener("hashchange", route);
   await initAuth();
   await Promise.all([loadWall(), loadMine()]);
   drawLive();
-  if (S.view === "home") drawHome(); else if (S.view === "intro") { drawMine(); drawStats(); } else if (S.view === "me") drawMe(); else if (S.room) settle();
+  if (S.view === "home") drawHome(); else if (S.view === "intro") { drawMine(); drawStats(); drawWall(); } else if (S.view === "me") drawMe(); else if (S.room) settle();
   subscribe();
-  setInterval(async () => { if (!S.live && (S.view === "home" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
+  setInterval(async () => { if (!S.live && (S.view === "home" || S.view === "intro" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
-  setInterval(() => { if (S.view === "home") drawWall(); }, 30000);
+  setInterval(() => { if (S.view === "home" || S.view === "intro") drawWall(); }, 30000);
   setInterval(() => { if (S.view === "home" || S.view === "intro" || S.tv) loadStats(); }, 20000);
 })();
 </script>

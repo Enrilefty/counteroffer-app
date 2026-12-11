@@ -206,6 +206,18 @@ textarea{min-height:76px;resize:vertical}
 .stats .hot b{color:var(--deal)}
 .try{margin:16px 0 0;align-items:center}.try span{flex:0 0 100%;font-size:.86rem;color:var(--muted);margin-bottom:2px}
 .invite{margin:14px 0 0;font-size:.9rem}
+body.tv .back,body.tv .acts,body.tv .room footer,body.tv #skip,body.tv .mebtn{display:none}
+body.tv .room{max-width:720px;padding-top:18px}
+#tvpanel{display:none}
+.tag.live{background:var(--deal);color:#fff}
+@media (min-width:1180px){
+  #tvpanel{display:block;position:fixed;right:max(32px,calc((100vw - 1080px)/2 - 60px));top:92px;width:300px;z-index:15}
+  #tvpanel .bigqr{margin:0 0 14px;max-width:none}
+  #tvpanel h3{font:800 1.9rem/1.05 var(--display);letter-spacing:-.02em;margin:0 0 6px}
+  #tvpanel p{margin:0 0 10px;color:#3B372F}
+  #tvpanel .siteurl{text-align:left;margin:0 0 4px}
+  #tvpanel .stats{margin-top:14px}
+}
 .bigqr{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;max-width:300px;margin:8px auto 10px}
 .bigqr svg{width:100%;height:auto;display:block}
 .siteurl{text-align:center;font:700 1rem/1.3 var(--mono);margin:0 0 14px;word-break:break-all}
@@ -258,7 +270,7 @@ const COLORS = ["var(--a0)", "var(--a1)", "var(--a2)"];
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set() };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0 };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -322,6 +334,7 @@ function onJob(j) {
   if (j.hidden) { S.jobs = S.jobs.filter((x) => x.id !== j.id); return soon(drawWall); }
   const i = S.jobs.findIndex((x) => x.id === j.id);
   if (i >= 0) S.jobs[i] = j; else { S.jobs.unshift(j); S.counts.jobs++; }
+  if (S.tv && i < 0 && !TERMINAL.includes(j.status)) { S.tvIdx = 0; if (!S.room || !S.room.job || TERMINAL.includes(S.room.job.status)) tvNext(); }
   if (S.room && S.room.id === j.id) { S.room.job = j; drawRoomHead(); settle(); }
   if (S.agent && j.status === "decided" && j.winner_agent === S.agent.id && j.owner !== S.uid && !(S.room && S.room.id === j.id)) {
     toast(`Your agent won <b>${esc(j.title)}</b> at <b>${money(j.winner_price)}</b>`, "#/job/" + j.id);
@@ -429,7 +442,7 @@ function drawMine() {
 }
 function drawQr() {
   const el = $("#qr"); if (!el || typeof qrcode !== "function") return;
-  try { const q = qrcode(0, "M"); q.addData(location.origin + "/"); q.make(); el.innerHTML = `<div>${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>Scan to join on your phone`; } catch {}
+  try { const q = qrcode(0, "M"); q.addData(location.origin + "/"); q.make(); el.innerHTML = `<div>${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>Scan to join on your phone<br><a href="#/tv">Big-screen mode</a>`; } catch {}
 }
 function lastLine(j) {
   if (j.status === "decided") return `<b>${esc(j.winner_name)}</b> won at <b>${money(j.winner_price)}</b>${j.saved > 0 ? `, ${money(j.saved)} under their opening quote` : ""}.`;
@@ -493,13 +506,13 @@ async function loadRoom(first) {
   R.job = job; drawRoomHead();
   const finished = first && TERMINAL.includes(job.status);
   const instant = finished && S.seen.has(job.id);
-  if (finished && !instant && (msgs || []).length > 2) { R.fast = true; drawSkip(true); }
+  if (finished && !instant && (msgs || []).length > 2) { R.fast = true; R.replay = true; drawSkip(true); drawRoomHead(); }
   for (const m of msgs || []) enqueue(m, instant);
   settle();
 }
 function drawRoomHead() {
   const j = S.room?.job; if (!j || !$("#jobhead")) return;
-  $("#jobhead").innerHTML = `<h1>${esc(j.title)}</h1><p>for ${esc(j.client_name)} · needed within ${j.deadline_days} days · posted ${ago(j.created_at)}${j.practice ? ' <span class="tag prac">practice</span>' : ""}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</p>${j.details ? `<p class="det">${esc(j.details)}</p>` : ""}`;
+  $("#jobhead").innerHTML = `<h1>${esc(j.title)}</h1><p>for ${esc(j.client_name)} · needed within ${j.deadline_days} days · posted ${ago(j.created_at)}${S.tv ? (S.room.replay ? ' <span class="tag prac">replay</span>' : ' <span class="tag live">live</span>') : ""}${j.practice ? ' <span class="tag prac">practice</span>' : ""}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</p>${j.details ? `<p class="det">${esc(j.details)}</p>` : ""}`;
 }
 function enqueue(m, instant) {
   const R = S.room; if (!R || m.job_id !== R.id || R.shown.has(m.id) || R.queue.some((q) => q.id === m.id)) return;
@@ -513,7 +526,7 @@ function pump() {
     const m = R.queue.shift();
     if (!m) { R.timer = null; settle(); return; }
     R.shown.add(m.id); show(m, true);
-    R.timer = setTimeout(step, m.kind === "note" ? 30 : R.fast ? 560 : R.queue.length > 6 ? 380 : 820);
+    R.timer = setTimeout(step, m.kind === "note" ? 30 : S.tv ? 1500 : R.fast ? 560 : R.queue.length > 6 ? 380 : 820);
   };
   R.timer = setTimeout(step, 80);
 }
@@ -584,7 +597,10 @@ function settle() {
     if (old) old.firstChild.textContent = text; else { const t = document.createElement("div"); t.className = "typing"; t.id = "typing"; t.innerHTML = `${esc(text)}<span><i></i><i></i><i></i></span>`; t.firstChild.textContent = text; $("#talk").appendChild(t); }
   } else if (old && term) old.remove();
   drawSteps();
-  if (term && !busy) { S.seen.add(R.job.id); R.fast = false; drawSkip(false); drawResult(); }
+  if (term && !busy) {
+    S.seen.add(R.job.id); R.fast = false; drawSkip(false); drawResult();
+    if (S.tv && !R.tvArmed) { R.tvArmed = true; clearTimeout(S.tvTimer); S.tvTimer = setTimeout(tvNext, 10000); }
+  }
 }
 function drawSkip(on) {
   const el = $("#skip"); if (!el) return;
@@ -796,6 +812,38 @@ function openAgentSheet() {
   setTimeout(() => $("#an").focus(), 50);
 }
 
+/* ---------- big-screen mode ---------- */
+function tvStart() {
+  S.tv = true; S.tvIdx = 0; document.body.classList.add("tv");
+  if (!$("#tvpanel")) {
+    const el = document.createElement("aside"); el.id = "tvpanel";
+    let svg = "";
+    try { const q = qrcode(0, "M"); q.addData(location.origin + "/"); q.make(); svg = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch {}
+    el.innerHTML = `<div class="bigqr">${svg}</div><h3>Your turn.</h3><p>Scan to post a job, or put your own agent to work. No sign-up.</p><p class="siteurl">${esc(location.host)}</p><div class="stats" id="tvstats"></div>`;
+    document.body.appendChild(el);
+  }
+  S.view = "tv"; S.room = null;
+  $("#app").innerHTML = `<div class="room"><div class="jobhead"><h1>Waiting for the room…</h1></div></div>`;
+  drawStats(); tvNext();
+}
+function tvStop() {
+  if (!S.tv) return;
+  S.tv = false; clearTimeout(S.tvTimer); document.body.classList.remove("tv");
+  const el = $("#tvpanel"); if (el) el.remove();
+}
+function tvNext() {
+  if (!S.tv) return;
+  clearTimeout(S.tvTimer);
+  const fresh = Date.now() - 120000;
+  const live = S.jobs.find((j) => !TERMINAL.includes(j.status) && new Date(j.created_at).getTime() > fresh);
+  const done = S.jobs.filter((j) => j.status === "decided");
+  const pick = live || (done.length ? done[S.tvIdx++ % done.length] : null);
+  if (!pick) { S.tvTimer = setTimeout(tvNext, 2000); return; }
+  S.seen.delete(pick.id);
+  openRoom(pick.id);
+  S.tvTimer = setTimeout(tvNext, 90000); // fallback if a negotiation never finishes; a normal finish re-arms it
+}
+
 /* ---------- invite and share ---------- */
 async function share(data, btn) {
   try { if (navigator.share) { await navigator.share(data); return; } } catch (err) { if (err && err.name === "AbortError") return; }
@@ -832,14 +880,18 @@ async function loadStats() {
   if (st) { S.stats = st; S.counts = { agents: st.agents, jobs: st.jobs }; drawLive(); }
 }
 function drawStats() {
+  const s = S.stats, tvEl = $("#tvstats");
+  if (tvEl && s) tvEl.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>deals tonight</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
   const el = $("#stats"); if (!el) return;
-  const s = S.stats; if (!s) { el.innerHTML = ""; return; }
+  if (!s) { el.innerHTML = ""; return; }
   el.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>deals tonight</span><span><b>${s.agents}</b>agents working</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
 }
 
 /* ---------- boot ---------- */
 function route() {
   const h = location.hash || "#/";
+  if (h.startsWith("#/tv")) return tvStart();
+  tvStop();
   const m = h.match(/^#\/job\/([0-9a-f-]{36})/i);
   if (m) return openRoom(m[1]);
   if (h.startsWith("#/me")) return showMe();
@@ -853,10 +905,10 @@ addEventListener("hashchange", route);
   drawLive();
   if (S.view === "home") drawHome(); else if (S.view === "me") drawMe(); else if (S.room) settle();
   subscribe();
-  setInterval(async () => { if (!S.live && S.view === "home") { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
+  setInterval(async () => { if (!S.live && (S.view === "home" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
   setInterval(() => { if (S.view === "home") drawWall(); }, 30000);
-  setInterval(() => { if (S.view === "home") loadStats(); }, 20000);
+  setInterval(() => { if (S.view === "home" || S.tv) loadStats(); }, 20000);
 })();
 </script>
 </body>

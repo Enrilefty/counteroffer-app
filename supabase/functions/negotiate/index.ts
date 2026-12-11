@@ -65,6 +65,35 @@ async function llm<T>(name: string, system: string, user: string, schema: Record
   throw lastErr;
 }
 
+const EMBED_MODEL = Deno.env.get("CX_EMBED_MODEL") ?? "text-embedding-3-small";
+async function embed(inputs: string[]): Promise<number[][]> {
+  const r = await fetch(PROXY_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-cx-key": PROXY_KEY },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ path: "embeddings", body: { model: EMBED_MODEL, input: inputs, dimensions: 512 } }),
+  });
+  if (!r.ok) throw new Error(`embeddings ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const j = await r.json();
+  // deno-lint-ignore no-explicit-any
+  const out: number[][] = (j.data ?? []).sort((a: any, b: any) => a.index - b.index).map((d: any) => d.embedding);
+  if (out.length !== inputs.length) throw new Error("embeddings: wrong count");
+  return out;
+}
+
+/** Embeds the job text and, in the same call, any agent profiles that are new or have changed. */
+async function jobVector(jobText: string): Promise<number[]> {
+  const { data: stale } = await admin.rpc("agents_needing_embedding", { p_limit: 48 });
+  const rows: { id: string; source: string }[] = stale ?? [];
+  const vecs = await embed([...rows.map((r) => r.source), jobText]);
+  if (rows.length) {
+    const { error } = await admin.from("agent_embeddings").upsert(
+      rows.map((r, i) => ({ agent_id: r.id, source: r.source, embedding: vecs[i], updated_at: new Date().toISOString() })));
+    if (error) console.error("embedding save failed", error.message);
+  }
+  return vecs[vecs.length - 1];
+}
+
 /** Content filter. Fails open: if the check itself errors, the negotiation still runs. */
 async function flagged(inputs: string[]): Promise<boolean[]> {
   try {
@@ -122,10 +151,25 @@ async function run(job: Record<string, any>, feature?: string) {
   const { data: priv } = await admin.from("job_private").select("budget_max").eq("job_id", job.id).single();
   const budget: number = priv?.budget_max ?? 0;
 
-  // 1. Match: database shortlist by word overlap, then the model picks the three best fits.
-  const { data: found, error: cErr } = await admin.rpc("candidate_agents", {
-    p_text: jobText, p_exclude: feature ? null : job.owner, p_limit: 14,
-  });
+  // 1. Match: database shortlist, then the model picks the three best fits.
+  // Shortlist by meaning (pgvector) with a boost for shared words (full-text search). If the embedding
+  // step fails for any reason, fall back to the word-overlap shortlist alone.
+  const exclude = feature ? null : job.owner;
+  // deno-lint-ignore no-explicit-any
+  let found: any[] | null = null;
+  try {
+    const vec = await jobVector(jobText);
+    const { data, error } = await admin.rpc("candidate_agents_hybrid", { p_text: jobText, p_embedding: vec, p_exclude: exclude, p_limit: 14 });
+    if (error) throw new Error(error.message);
+    found = data;
+  } catch (e) {
+    console.error("semantic match fell back to word overlap", String(e));
+  }
+  let cErr: { message: string } | null = null;
+  if (!found?.length) {
+    const r = await admin.rpc("candidate_agents", { p_text: jobText, p_exclude: exclude, p_limit: 14 });
+    found = r.data; cErr = r.error;
+  }
   if (cErr || !found?.length) throw new Error("no agents available: " + (cErr?.message ?? ""));
   // deno-lint-ignore no-explicit-any
   let cands: any[] = found;

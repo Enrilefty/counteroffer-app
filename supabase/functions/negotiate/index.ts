@@ -89,6 +89,7 @@ const obj = (properties: Record<string, unknown>) => ({
 const int = { type: "integer" };
 const str = { type: "string" };
 
+const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 const clampInt = (n: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(n) || lo)));
 const words = (s: string, max: number) => {
   const w = String(s || "").replace(/\s+/g, " ").trim().split(" ");
@@ -232,6 +233,10 @@ async function run(job: Record<string, any>, feature?: string) {
     `Private maximum budget: $${budget}. Never reveal that number or hint at it. ` +
     `Be direct and specific: compare the quotes against each other, question padded hours and slow timelines, name the gap in dollars. ` +
     `If an agent's skills do not really cover this job, say so plainly. No insults. ${VOICE}`;
+  // The referee does not trust the model to keep the secret: any buyer-agent text that contains the private
+  // maximum as a number, or talks about a budget, maximum or limit at all, is replaced with a plain fallback.
+  const budgetFigure = new RegExp(`\\$\\s?${budget}(?![0-9])|(^|[^0-9])${budget}\\s?(dollars|usd|bucks)`, "i");
+  const leaks = (t: string) => budgetFigure.test(t.replace(/,/g, "")) || /\b(budget|budgeted|maximum|max|limit|ceiling|afford)\b/i.test(t);
   // The buyer's agent anchors on a target below its real maximum, like a human negotiator would.
   const lowestOpening = Math.min(...openings.map((o) => o.price));
   const target = Math.max(20, Math.round(Math.min(budget * 0.88, lowestOpening * 0.94) / 10) * 10);
@@ -243,11 +248,15 @@ async function run(job: Record<string, any>, feature?: string) {
       `Then write one line to all three (at most 18 words) calling for best and final offers.`,
     obj({ notes: { type: "array", items: obj({ agent: int, text: str }) }, call: str }),
   );
-  const noteFor = (k: number) => words(push.notes?.find((n) => n.agent === k)?.text ?? "Sharpen your number.", 34);
+  const noteFor = (k: number) => {
+    const t = words(push.notes?.find((n) => n.agent === k)?.text ?? "", 34);
+    return t && !leaks(t) ? t : `${agents[k].name}, you are ${usd(openings[k].price - target)} above my ${usd(target)} target. Sharpen your number.`;
+  };
   for (let k = 0; k < agents.length; k++) {
     await say(job.id, { kind: "pushback", role: "client", agent_id: agents[k].id, agent_name: agents[k].name, body: noteFor(k) });
   }
-  const call = words(push.call || "Best and final offers, please.", 24);
+  const rawCall = words(push.call || "", 24);
+  const call = rawCall && !leaks(rawCall) ? rawCall : "Best and final offers, please.";
   await say(job.id, { kind: "pushback", role: "client", body: call });
 
   // 4. Best and final, all three at once. Each agent sees only the lowest competing price.
@@ -287,14 +296,19 @@ async function run(job: Record<string, any>, feature?: string) {
         `Never state a price difference or do arithmetic on prices; quote each price as given. ` +
         `After fit, weigh price and delivery against the ${job.deadline_days}-day deadline. ` +
         `Rank on merit even when an offer is above your maximum; the limit is enforced separately. ` +
+        `Never mention your budget, maximum or limit, or how far any offer is from it. ` +
         `Give each a why of at most 16 words, then a two-sentence summary for your human that names the winner and the reason.`,
       obj({ order: { type: "array", items: obj({ agent: int, why: str }) }, summary: str }),
     );
     const seen = new Set<number>();
     for (const o of d.order || []) {
-      if (Number.isInteger(o.agent) && o.agent >= 0 && o.agent < agents.length && !seen.has(o.agent)) { seen.add(o.agent); order.push(o); }
+      if (Number.isInteger(o.agent) && o.agent >= 0 && o.agent < agents.length && !seen.has(o.agent)) {
+        seen.add(o.agent);
+        const f = finals[o.agent];
+        order.push({ agent: o.agent, why: leaks(o.why || "") ? `${usd(f.price)}, delivered in ${f.days} days.` : o.why });
+      }
     }
-    summary = words(d.summary, 60);
+    summary = leaks(d.summary || "") ? "" : words(d.summary, 60);
   } catch (e) {
     console.error("decision fell back to lowest price", String(e));
   }
@@ -313,10 +327,10 @@ async function run(job: Record<string, any>, feature?: string) {
     if (countered >= 2) continue;
     countered++;
     await say(job.id, { kind: "pushback", role: "client", agent_id: a.id, agent_name: a.name,
-      body: `Counteroffer: $${budget} for the job as you scoped it. Take it or leave it.` });
+      body: `Counteroffer: ${usd(budget)} for the job as you scoped it. Take it or leave it.` });
     const floorPrice = finals[k].hours * a.floor;
     if (budget >= floorPrice) {
-      finals[k] = { ...finals[k], price: budget, held: budget === floorPrice, text: `Deal. $${budget} works for this scope.` };
+      finals[k] = { ...finals[k], price: budget, held: budget === floorPrice, text: `Deal. ${usd(budget)} works for this scope.` };
       await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
         body: finals[k].text, price: budget, hours: finals[k].hours, days: finals[k].days, held: finals[k].held });
       w = k; tookCounter = true;
@@ -324,7 +338,7 @@ async function run(job: Record<string, any>, feature?: string) {
     }
     declined.push(k);
     await say(job.id, { kind: "final", role: "seller", agent_id: a.id, agent_name: a.name,
-      body: `I can't do this scope for $${budget}. I'm out.`, price: finals[k].price, hours: finals[k].hours, days: finals[k].days, held: true });
+      body: `I can't do this scope for ${usd(budget)}. I'm out.`, price: finals[k].price, hours: finals[k].hours, days: finals[k].days, held: true });
   }
   const trim = (t: string) => words(t, 18).replace(/[.\s…]+$/, "");
   order = order.map((o) =>
@@ -341,22 +355,22 @@ async function run(job: Record<string, any>, feature?: string) {
   if (w < 0) {
     const best = Math.min(...finals.map((f) => f.price));
     await say(job.id, { kind: "decision", role: "referee",
-      body: `No deal. The best final offer was $${best} and nobody could take the last counteroffer. Raise the budget or trim the job, then post it again.`,
+      body: `No deal. The best final offer was ${usd(best)} and nobody could take the last counteroffer. Raise the budget or trim the job, then post it again.`,
       price: best });
     await setStatus(job.id, { status: "no_deal", decided_at: new Date().toISOString(),
-      summary: `No deal: the best final offer was $${best}, above the buyer's limit.` });
+      summary: `No deal: the best final offer was ${usd(best)}, above the buyer's limit.` });
     return;
   }
   const saved = Math.max(0, openings[w].price - finals[w].price);
   const outranked = w !== top ? ` ${agents[top].name} ranked higher but could not get under the limit.` : "";
   if (tookCounter) {
     summary = w === top
-      ? `${agents[w].name} was the best fit and took a last counteroffer at $${budget}, delivered in ${finals[w].days} days.`
-      : `${agents[w].name} took the last counteroffer at $${budget}, delivered in ${finals[w].days} days.${outranked}`;
+      ? `${agents[w].name} was the best fit and took a last counteroffer at ${usd(budget)}, delivered in ${finals[w].days} days.`
+      : `${agents[w].name} took the last counteroffer at ${usd(budget)}, delivered in ${finals[w].days} days.${outranked}`;
   } else if (w !== top) {
-    summary = `${agents[w].name} wins at $${finals[w].price}, delivered in ${finals[w].days} days.${outranked}`;
+    summary = `${agents[w].name} wins at ${usd(finals[w].price)}, delivered in ${finals[w].days} days.${outranked}`;
   } else if (!summary) {
-    summary = `${agents[w].name} wins at $${finals[w].price}, delivered in ${finals[w].days} days. ${words(order[0].why, 20)}`;
+    summary = `${agents[w].name} wins at ${usd(finals[w].price)}, delivered in ${finals[w].days} days. ${words(order[0].why, 20)}`;
   }
   await say(job.id, { kind: "decision", role: "client", agent_id: agents[w].id, agent_name: agents[w].name,
     body: summary, price: finals[w].price, hours: finals[w].hours, days: finals[w].days });

@@ -31,6 +31,8 @@ with sync_playwright() as p:
 
     page.goto(URL, wait_until="networkidle")
     page.wait_for_selector("#demoArena .lane", timeout=20000)
+    top = page.evaluate("Math.round(document.querySelector('#demoArena').getBoundingClientRect().top)")
+    print("example scoreboard starts at y =", top, "of", page.evaluate("innerHeight"), "(first screen)")
     print("intro:", page.inner_text(".ihero h1").replace("\n", " "))
     shot(page, "1-intro-top")
     page.wait_for_timeout(5200)
@@ -44,6 +46,7 @@ with sync_playwright() as p:
 
     page.evaluate("scrollTo(0, 0)")
     page.fill("#askT", "a logo for my dog-walking business")
+    page.click("#askMax")
     page.fill("#askB", "650")
     page.wait_for_timeout(300)
     shot(page, "4-intro-typed")
@@ -57,6 +60,9 @@ with sync_playwright() as p:
     page.wait_for_function("[...document.querySelectorAll('#arena .lane .lp')].filter(e => /\\d/.test(e.textContent)).length >= 2", timeout=40000)
     page.wait_for_timeout(700)
     shot(page, "6-room-quotes")
+    if page.query_selector("#pick [data-pick]"):
+        page.click("#pick [data-pick] >> nth=0")
+        print("picked:", page.inner_text("#pick"))
     page.wait_for_selector("#stage .msg.buyer", timeout=40000)
     page.wait_for_timeout(600)
     shot(page, "7-room-pushback")
@@ -70,13 +76,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(1600)
     shot(page, "10-room-result")
     print("round label:", page.inner_text("#arena .around"), "| lanes:", page.eval_on_selector_all("#arena .lane", "els => els.map(e => e.innerText.replace(/\\n/g, ' / '))"))
-    print("result:", page.inner_text(".result h2"), "|", page.inner_text(".result .terms") if page.query_selector(".result .terms") else "")
+    print("result:", page.inner_text(".result h2"), "|", page.inner_text(".result .k"), "|", page.inner_text(".result .sub2") if page.query_selector(".result .sub2") else "",
+          "| accept shown:", bool(page.query_selector("#acceptBtn")), "| transcript hidden:", page.evaluate("document.querySelector('#talk').hidden"))
     print("room sideways overflow px:", page.evaluate("document.documentElement.scrollWidth - innerWidth"))
     page.screenshot(path=os.path.join(OUT, "arena-11-room-full.png"), full_page=True)
 
     # the agent card, from the winner's lane
     page.click("#arena .lane.win")
     page.wait_for_selector("#sheet .cardstats", timeout=8000)
+    print("sheet: focus inside =", page.evaluate("document.querySelector('#sheet').contains(document.activeElement)"),
+          "| labelled by:", page.evaluate("(document.getElementById(document.querySelector('#sheet').getAttribute('aria-labelledby')) || {}).textContent"))
     page.wait_for_function("!document.querySelector('#cardJobs .empty') || document.querySelector('#cardJobs .empty').textContent !== 'Loading…'", timeout=10000)
     page.wait_for_timeout(500)
     shot(page, "12-agent-card")

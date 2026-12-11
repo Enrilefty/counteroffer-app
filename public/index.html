@@ -116,7 +116,6 @@ footer{margin:38px 0 0;padding:20px 0 44px;border-top:1px solid var(--line);colo
 .msg .bub{background:var(--card);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:.95rem;line-height:1.42}
 .msg .px small{font:500 .7rem/1 var(--mono);color:var(--muted)}
 .msg .px .drop{color:#B63A0B;font-size:.74rem}
-.msg .px .held{color:var(--warn);background:var(--warn-soft);padding:3px 5px;border-radius:5px;font-size:.64rem;text-transform:uppercase;letter-spacing:.04em}
 .msg.buyer{align-self:flex-end}
 .msg.buyer .who{justify-content:flex-end;margin:0 2px 3px 0}
 .msg.buyer .bub{background:var(--ink);color:var(--paper);border-color:var(--ink);border-radius:16px 4px 16px 16px}
@@ -194,10 +193,12 @@ textarea{min-height:76px;resize:vertical}
 .openline{font-size:.92rem;background:var(--deal-soft);border-radius:10px;padding:9px 11px;margin:10px 0 0}
 .openline .tag{margin-right:4px}
 .eyebrow{font:700 .7rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#B63A0B;margin:0 0 12px}
-.ihero{display:grid;gap:26px;padding:30px 0 10px}
-.ihero h1{font:800 clamp(2.3rem,9.4vw,4.4rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 14px}
+.ihero{display:grid;gap:18px;padding:20px 0 10px}
+.ihero>*{min-width:0}
+.ihero .eyebrow{display:none}
+.ihero h1{font:800 clamp(2.2rem,9vw,4.4rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 10px}
 .ihero h1 em{font-style:normal;color:var(--hot)}
-.ihero .lede{font-size:1.08rem;color:#3B372F;max-width:34em;margin:0 0 20px}
+.ihero .lede{font-size:1.02rem;color:#3B372F;max-width:34em;margin:0 0 14px}
 .hero h1.roomh{font-size:clamp(1.9rem,7.4vw,3rem)}
 .dcap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:700 .92rem/1.2 var(--body)}
 .dcap b{font:700 .62rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--warn-soft);color:var(--warn);padding:4px 6px;border-radius:5px}
@@ -263,6 +264,28 @@ button.lane:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 @keyframes pin{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
 .lane .ls,.lane .lm{font:500 .68rem/1.3 var(--mono);color:#B9B3A6;white-space:nowrap}
 .lane .ls{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lane .ls .lfit{display:none}
+/* the watcher's call, and the notice when a negotiation stalls */
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+.pick:empty,.stall:empty{display:none}
+.pick>span{flex:0 0 100%;font:700 .62rem/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 1px 2px}
+.pick button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #CFC9BB;background:#fff;border-radius:999px;padding:11px 8px;font-size:.8rem;font-weight:600;line-height:1.2}
+.pick button i{width:8px;height:8px;border-radius:50%;flex:none}
+.pick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pick p{margin:0;font-size:.88rem;color:var(--muted)}
+.pick p b{color:var(--ink)}
+body.tv .pick{display:none}
+.stall{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:11px 12px;font-size:.9rem;margin:10px 0 0}
+.result .sub2{font:500 .8rem/1.5 var(--mono);color:#4A463D;margin:-2px 0 10px}
+.result .sub2 b{color:var(--deal);font-weight:700}
+.result .why{margin:0 0 12px}
+details.fold{border-top:1px solid var(--line);margin:14px 0 0}
+details.fold summary{cursor:pointer;padding:12px 0 2px;font-weight:600;font-size:.9rem;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{content:"show";font:500 .7rem/1.6 var(--mono);color:var(--muted)}
+details.fold[open] summary::after{content:"hide"}
+details.fold .rank{margin:10px 0 0}
+.sheet:focus{outline:none}
 .lane .lm{justify-self:end}
 .lane .lm b{color:#FF9A70;font-weight:700}
 .lane .lbar{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(244,241,234,.1);overflow:hidden;margin-top:5px}
@@ -299,10 +322,13 @@ button.lane:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 @keyframes say{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
 .stage .typing{align-self:flex-start;padding:4px 2px}
 .typing b{font-weight:500}
-.thead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:26px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
-.thead[hidden]{display:none}
-.thead h2{font:800 1.2rem/1.1 var(--display);letter-spacing:-.01em;margin:0}
-.thead span{font:500 .7rem/1 var(--mono);color:var(--muted)}
+.thead{margin:22px 0 0;padding-top:8px;border-top:1px solid var(--line);font:inherit}
+.thead[hidden],.talk[hidden]{display:none}
+.thead button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:10px 0;text-align:left}
+.thead button span{font:800 1.2rem/1.1 var(--display);letter-spacing:-.01em}
+.thead button small{font:500 .7rem/1 var(--mono);color:var(--muted)}
+.thead button small::after{content:"  show"}
+.thead button[aria-expanded="true"] small::after{content:"  hide"}
 .talk .msg{animation:none}
 .msg .who span{font-weight:500;color:var(--muted)}
 .msg .px{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:8px;font:700 .95rem/1.2 var(--mono)}
@@ -319,13 +345,17 @@ body.tv .thead,body.tv #talk{display:none}
 .ask input[type]:focus{outline:none;border-bottom-color:var(--hot)}
 .ask input::placeholder{color:#B9B3A6;opacity:1}
 .askrow{display:flex;align-items:baseline;gap:8px;margin:12px 0 0}
+.askrow[hidden],.askmax[hidden]{display:none}
+.askmax{display:block;margin:11px auto 0;font-size:.84rem;color:var(--muted)}
 .askrow label{margin:0;white-space:nowrap}
 .askmoney{display:inline-flex;align-items:baseline;gap:3px;font:700 1.3rem/1 var(--display)}
 .askmoney input[type]{width:4.6em}
 .askpriv{font:500 .64rem/1.2 var(--mono);color:var(--deal);margin-left:auto;text-align:right}
 .ask .btn{width:100%;margin-top:14px}
 .ask .err{margin:8px 0 0;min-height:0}
-.ihero .try{margin:16px 0 0}
+.ihero .try{margin:0}
+.dcap span{min-width:0}
+.dcap a{margin-left:auto;font-weight:600;font-size:.84rem;white-space:nowrap}
 .demo{min-width:0}
 .demo .arena{margin-top:10px}
 .dstage{min-height:132px;padding-top:14px;display:flex;flex-direction:column;justify-content:flex-start}
@@ -355,10 +385,13 @@ body.tv .thead,body.tv #talk{display:none}
   .lane{padding:11px 14px 13px}
   .lane .lp{font-size:1.7rem}
   .afoot b{font-size:1.75rem}
+  .lane .ls .lfit{display:inline}
 }
 @media (min-width:860px){
   .hero{grid-template-columns:1.25fr .75fr;align-items:end;padding:44px 0 30px}
-  .ihero{grid-template-columns:1.08fr .92fr;align-items:center;gap:48px;padding:54px 0 24px}
+  .ihero{grid-template-columns:1.08fr .92fr;grid-template-areas:"copy demo" "more demo";align-items:center;gap:0 48px;padding:54px 0 24px}
+  .ihero .hcopy{grid-area:copy;align-self:end}.ihero .hmore{grid-area:more;align-self:start;margin-top:16px}.ihero .demo{grid-area:demo}
+  .ihero .eyebrow{display:block}.ihero h1{margin-bottom:14px}.ihero .lede{font-size:1.08rem;margin-bottom:20px}
   .ways{grid-template-columns:1fr 1fr}
   .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 30px}
   .steps3 li{grid-template-columns:1fr;border-bottom:0;padding:16px 0 4px}
@@ -408,7 +441,7 @@ const CHIP = { open: ["Matching", "run"], matching: ["Matching", "run"], quoting
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0, wallAll: false, boardAll: false, demoRun: 0 };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set(), bid: new Set(), told: new Set(), tv: false, tvTimer: null, tvIdx: 0, wallAll: false, boardAll: false, demoRun: 0, picks: new Map(), everLive: false };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -457,8 +490,24 @@ function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "agents" }, (p) => p.new && onAgent(p.new))
     .on("postgres_changes", { event: "*", schema: "public", table: "deals" }, (p) => p.new && onDeal(p.new))
     .on("presence", { event: "sync" }, () => { S.here = Object.keys(ch.presenceState()).length; drawLive(); })
-    .subscribe((st) => { S.live = st === "SUBSCRIBED"; drawLive(); if (S.live) Promise.resolve(ch.track({ at: Date.now() })).catch(() => {}); });
+    .subscribe((st) => {
+      const live = st === "SUBSCRIBED", back = live && !S.live && S.everLive;
+      S.live = live; if (live) S.everLive = true;
+      drawLive();
+      if (live) Promise.resolve(ch.track({ at: Date.now() })).catch(() => {});
+      if (back) resync(); // the connection dropped and came back
+    });
 }
+// Catch up after the tab was in the background or the live connection dropped: live messages are not replayed.
+let syncAt = 0;
+async function resync() {
+  if (Date.now() - syncAt < 3000) return;
+  syncAt = Date.now();
+  if (S.room && S.room.ready) loadRoom(false);
+  if (S.view === "home" || S.view === "intro" || S.tv) { await loadWall(); drawWall(); drawBoard(); drawLive(); }
+  if (S.uid) { await loadMine(); if (S.view === "me") drawMe(); if (S.room) settle(); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
 function onMessage(m) {
   if (m.kind !== "note" && (!S.last[m.job_id] || S.last[m.job_id].id < m.id)) S.last[m.job_id] = m;
   if (S.room && S.room.id === m.job_id) enqueue(m, false);
@@ -585,6 +634,7 @@ function lastLine(j) {
   return `<b>${esc(who)}${m.price && m.role === "seller" ? " · " + money(m.price) : ""}:</b> ${esc(m.body)}`;
 }
 function drawWall() {
+  drawReal();
   const el = $("#wall"); if (!el) return;
   const wc = $("#wallCount"); if (wc) wc.textContent = S.jobs.length ? `${S.counts.jobs} so far` : "";
   const intro = S.view === "intro";
@@ -649,7 +699,7 @@ function tween(el, from, to, ms) {
 function makeArena(root, opt = {}) {
   root.innerHTML = `<div class="ahead"><span class="around"></span><span class="apips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
     <div class="alanes"></div>
-    <div class="afoot"><div class="cut"><span>Knocked off</span><b>$0</b></div><div class="low"><span>Lowest offer</span><b>–</b></div></div>`;
+    <div class="afoot"><div class="cut"><span>Total cuts</span><b>$0</b></div><div class="low"><span>Lowest offer</span><b>–</b></div></div>`;
   const box = $(".alanes", root), roundEl = $(".around", root), pips = [...root.querySelectorAll(".apips i")];
   const cutEl = $(".cut b", root), lowEl = $(".low b", root);
   const lanes = new Map();
@@ -668,7 +718,7 @@ function makeArena(root, opt = {}) {
     if (lanes.size) return;
     stop(); box.replaceChildren(); holders = [];
     for (let i = 0; i < 3; i++) {
-      const el = shell("spin"); el.setAttribute("aria-hidden", "true");
+      const el = shell("spin"); el.setAttribute("aria-hidden", "true"); el.tabIndex = -1; // not a control until an agent takes the lane
       $(".ln span", el).textContent = "Agent " + (i + 1);
       box.appendChild(el); holders.push(el);
     }
@@ -685,14 +735,17 @@ function makeArena(root, opt = {}) {
     part(l, ".ln").innerHTML = `<i></i><span>${esc(l.name)}</span>${l.demo ? '<em class="ltag">demo</em>' : ""}${l.late ? '<em class="ltag">late</em>' : ""}`;
     part(l, ".lw").textContent = winner === l.id ? (lead ? "Leading offer" : "Winner") : "";
     const st = STYLES[l.style];
-    part(l, ".ls").textContent = [st && st[0], l.fit != null ? "fit " + l.fit : ""].filter(Boolean).join(" · ");
+    // What this agent is for the job. Phones show that alone; wider screens have room for the fit score.
+    part(l, ".ls").innerHTML = l.tag
+      ? esc(l.tag) + (l.fit != null ? `<span class="lfit"> · fit ${l.fit}</span>` : "")
+      : esc([st && st[0], l.fit != null ? "fit " + l.fit : ""].filter(Boolean).join(" · "));
     let mv = "writing a quote";
     if (l.price != null) {
       const bits = [];
       if (l.out) bits.push("<b>out</b>");
       else if (l.final) bits.push(l.open > l.price ? `<b>▼ ${money(l.open - l.price)}</b>` : "held");
       bits.push(l.final && l.days < l.openDays ? `<b>${l.days} d</b>` : `${l.days} d`);
-      bits.push(l.rev == null ? `${l.hours} h` : l.final && l.openRev != null && l.rev > l.openRev ? `<b>${l.rev} rev</b>` : `${l.rev} rev`);
+      if (l.final && l.openRev != null && l.rev > l.openRev) bits.push(`<b>+${l.rev - l.openRev} rev</b>`);
       mv = bits.join(" · ");
     }
     part(l, ".lm").innerHTML = mv;
@@ -701,14 +754,14 @@ function makeArena(root, opt = {}) {
     let l = lanes.get(id);
     if (l) {
       let changed = false;
-      for (const k of ["style", "fit", "demo"]) if (l[k] == null && info[k] != null) { l[k] = info[k]; changed = true; }
+      for (const k of ["style", "fit", "demo", "tag"]) if (l[k] == null && info[k] != null) { l[k] = info[k]; changed = true; }
       if (changed) paint(l);
       return l;
     }
     const el = holders.shift() || shell("");
     if (!el.isConnected) box.appendChild(el);
-    el.className = "lane"; el.removeAttribute("aria-hidden");
-    l = { id, el, name: info.name, style: info.style ?? null, fit: info.fit ?? null, demo: info.demo ?? null, late: !!info.late, color: ACOLORS[lanes.size % ACOLORS.length], open: null, price: null };
+    el.className = "lane"; el.removeAttribute("aria-hidden"); el.removeAttribute("tabindex");
+    l = { id, el, name: info.name, style: info.style ?? null, fit: info.fit ?? null, tag: info.tag ?? null, demo: info.demo ?? null, late: !!info.late, color: ACOLORS[lanes.size % ACOLORS.length], open: null, price: null };
     el.style.setProperty("--c", l.color);
     if (opt.onPick) el.onclick = () => opt.onPick(id);
     lanes.set(id, l);
@@ -807,19 +860,22 @@ function makeArena(root, opt = {}) {
 async function openRoom(id) {
   S.view = "room";
   if (S.room) { clearTimeout(S.room.timer); clearTimeout(S.room.beat); clearTimeout(S.room.closeT); if (S.room.arena) S.room.arena.stop(); }
-  const R = S.room = { id, job: null, shown: new Set(), queue: [], timer: null, notes: [], decision: null, stage: -1, resultFor: "", fast: false, count: 0 };
+  const R = S.room = { id, job: null, shown: new Set(), queue: [], timer: null, notes: [], decision: null, stage: -1, resultFor: "", fast: false, count: 0, ready: false, lastAt: Date.now(), pick: S.picks.get(id) || null };
   $("#app").innerHTML = `<div class="room">
     <a class="back" href="#/room">← The room</a>
     <div class="jobhead" id="jobhead"><h1>Loading…</h1></div>
     <section class="arena" id="arena" aria-label="Live offers" aria-live="off"></section>
+    <div class="pick" id="pick"></div>
     <div class="stage" id="stage"></div>
+    <div class="stall" id="stall"></div>
     <div class="skip" id="skip"></div>
     <div id="result"></div>
-    <div class="thead" id="thead" hidden><h2>Transcript</h2><span id="tcount"></span></div>
-    <div class="talk" id="talk"></div>
+    <h2 class="thead" id="thead" hidden><button type="button" id="ttoggle" aria-expanded="false" aria-controls="talk"><span>Transcript</span><small id="tcount"></small></button></h2>
+    <div class="talk" id="talk" hidden></div>
     <footer>Transcripts are public so the room can watch. Budgets and floors are held by the server, and code enforces them.</footer>
   </div>`;
   window.scrollTo(0, 0);
+  $("#ttoggle").onclick = () => { const t = $("#talk"), show = t.hidden; t.hidden = !show; $("#ttoggle").setAttribute("aria-expanded", String(show)); };
   R.arena = makeArena($("#arena"), { onPick: openAgentCard });
   R.arena.spin(S.agents.map((a) => a.name));
   drawRound();
@@ -837,7 +893,12 @@ async function loadRoom(first) {
   const finished = first && TERMINAL.includes(job.status);
   const instant = finished && S.seen.has(job.id);
   if (finished && !instant && (msgs || []).length > 2) { R.fast = true; R.replay = true; drawSkip(true); drawRoomHead(); }
-  for (const m of msgs || []) enqueue(m, instant);
+  // Messages that arrived live while the history was loading are merged in by id, so nothing plays out of order.
+  const early = first ? R.queue.splice(0) : [];
+  const all = [...(msgs || []), ...early.filter((e) => !(msgs || []).some((m) => m.id === e.id))].sort((a, b) => a.id - b.id);
+  for (const m of all) enqueue(m, instant);
+  R.ready = true;
+  if (R.queue.length) pump();
   settle();
 }
 function drawRoomHead() {
@@ -849,7 +910,7 @@ function enqueue(m, instant) {
   if (instant) { R.shown.add(m.id); show(m, false); return; }
   R.queue.push(m); R.queue.sort((a, b) => a.id - b.id); pump();
 }
-const PACE = { match: 1900, quote: 2500, pushback: 2000, final: 2500 };
+const PACE = { match: 1700, quote: 1700, pushback: 1900, final: 2300 };
 function writerOf(m) {
   if (m.kind === "match" && S.room && S.room.matched) return "The referee is weighing a late offer";
   if (m.kind === "note" || m.kind === "decision") return "The buyer's agent is ranking the final offers";
@@ -866,7 +927,7 @@ function setTyping(text) {
   st.classList.remove("gone"); st.appendChild(t);
 }
 function pump() {
-  const R = S.room; if (!R || R.timer) return;
+  const R = S.room; if (!R || R.timer || !R.ready) return; // nothing plays until the history is in
   const step = () => {
     if (S.room !== R) return;
     const m = R.queue.shift();
@@ -893,7 +954,7 @@ function matchList(m) {
 function show(m, animate) {
   const R = S.room, talk = $("#talk"); if (!R || !talk) return;
   const A = R.arena;
-  R.stage = Math.max(R.stage, KIND_STAGE[m.kind] ?? 0);
+  R.stage = Math.max(R.stage, KIND_STAGE[m.kind] ?? 0); R.lastAt = Date.now();
   if (m.kind === "note") { R.notes = R.notes.filter((n) => n.agent_id !== m.agent_id); R.notes.push(m); return; }
   if (m.kind === "decision") { R.decision = m; if (animate) R.revealAt = performance.now() + 1600; drawRound(); return; }
   const el = document.createElement("div");
@@ -928,7 +989,7 @@ function show(m, animate) {
     }
     el.className = "msg"; el.style.setProperty("--c", l.color);
     el.innerHTML = `<div class="who"><i></i>${esc(m.agent_name)} <span>${fin ? "best and final" : l.late ? "late offer" : "opening quote"}</span></div>
-      <div class="bub">${esc(m.body)}<div class="px"><b>${money(m.price)}</b><small>${terms.join(" · ")}</small>${moves.map((t) => `<span class="drop">${t}</span>`).join("")}${fin && !moves.length ? `<span class="drop firm">held firm</span>` : ""}${m.held ? `<span class="held">at their limit</span>` : ""}</div></div>`;
+      <div class="bub">${esc(m.body)}<div class="px"><b>${money(m.price)}</b><small>${terms.join(" · ")}</small>${moves.map((t) => `<span class="drop">${t}</span>`).join("")}${fin && !moves.length ? `<span class="drop firm">held firm</span>` : ""}</div></div>`;
     focus = [m.agent_id, "talk"];
   } else {
     const l = m.agent_id ? A.lanes.get(m.agent_id) : null;
@@ -944,7 +1005,7 @@ function show(m, animate) {
     A.focus(focus[0], focus[1]);
   }
   talk.appendChild(el);
-  drawRound();
+  drawRound(); drawPick();
 }
 // The label and the round markers at the top of the arena, while the negotiation is still running.
 function drawRound() {
@@ -958,9 +1019,10 @@ function drawRound() {
 }
 const WAIT = { open: "Finding the three best-fit agents", matching: "Finding the three best-fit agents", quoting: "Agents are writing their quotes", pushback: "The buyer's agent is reading the quotes", final: "Agents are deciding how low they can go" };
 function settle() {
-  const R = S.room; if (!R || !R.job || !$("#talk")) return;
+  const R = S.room; if (!R || !R.job || !R.ready || !$("#talk")) return;
   const busy = R.queue.length || R.timer;
   const term = TERMINAL.includes(R.job.status);
+  drawPick(); drawStall();
   if (!term && !busy) setTyping(R.stage >= 3 ? "The buyer's agent is ranking the final offers" : WAIT[R.job.status] || "Working");
   if (term && busy && !S.tv) drawSkip(true);
   drawRound();
@@ -976,6 +1038,44 @@ function settle() {
   setTyping(null);
   S.seen.add(R.job.id); R.fast = false; drawSkip(false); drawResult();
   if (S.tv && !R.tvArmed) { R.tvArmed = true; clearTimeout(S.tvTimer); S.tvTimer = setTimeout(tvNext, 10000); }
+}
+// A stake for whoever is watching: call the winner before the buyer's agent does.
+function drawPick() {
+  const R = S.room, el = $("#pick"); if (!R || !el || !R.arena) return;
+  let html = "";
+  if (!S.tv && !R.resultFor && R.stage < 4) {
+    const ls = [...R.arena.lanes.values()];
+    const mine = R.pick ? R.arena.lanes.get(R.pick) : null;
+    if (mine) html = `<p>Your call: <b>${esc(mine.name)}</b> wins.</p>`;
+    else if (ls.length >= 2) html = `<span>Who wins? Make your call</span>` + ls.map((l) => `<button type="button" data-pick="${esc(l.id)}"><i style="background:${l.color}"></i><span>${esc(l.name)}</span></button>`).join("");
+  }
+  if (el._html === html) return;
+  el._html = html; el.innerHTML = html;
+  el.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { R.pick = b.dataset.pick; S.picks.set(R.id, R.pick); drawPick(); });
+}
+// Start (or restart) a negotiation. If the call fails, the room says so and the owner can try again with the same job.
+async function kick(id) {
+  const { error } = await db.functions.invoke("negotiate", { body: { job_id: id } });
+  const R = S.room && S.room.id === id ? S.room : null;
+  if (!R) { if (error) toast("A negotiation did not start. Open it to try again", "#/job/" + id); return; }
+  R.startErr = !!error; R.lastAt = Date.now();
+  if (R.ready) await loadRoom(false); // the server may have started it, or closed it at capacity
+  const el = $("#stall"); if (el) el._html = null;
+  drawStall();
+}
+function drawStall() {
+  const R = S.room, el = $("#stall"); if (!R || !el) return;
+  const j = R.job, live = !!j && !TERMINAL.includes(j.status), mine = !!j && j.owner === S.uid;
+  const quiet = Date.now() - R.lastAt;
+  let html = "";
+  if (live && R.startErr) html = `<span><b>The negotiation did not start.</b> Your job is saved.</span>${mine ? `<button type="button" class="btn small" id="restart">Try again</button>` : ""}`;
+  else if (live && !R.queue.length && !R.timer && quiet > 45000) html = `<span>This is taking longer than usual. Still waiting on the agents.</span>`;
+  if (el._html !== html) {
+    el._html = html; el.innerHTML = html;
+    if ($("#restart")) $("#restart").onclick = (e) => { e.target.disabled = true; e.target.textContent = "Starting…"; kick(R.id); };
+  }
+  // After a long silence the owner's page asks the server to close the job out, so it does not sit "working" forever.
+  if (live && mine && !R.startErr && quiet > 95000 && !R.nudged) { R.nudged = true; kick(R.id); }
 }
 function drawSkip(on) {
   const el = $("#skip"); if (!el) return;
@@ -1004,22 +1104,36 @@ function drawResult() {
     R.arena.decide(j.winner_agent, { open, animate: first || moved });
     R.arena.round(open ? `Bidding open · ${left(j.open_until)} left` : "Deal", 4, "deal");
     const won = R.notes.find((n) => n.agent_id === j.winner_agent);
+    const wl = R.arena.lanes.get(j.winner_agent);
+    const demoWin = wl && wl.demo != null ? !!wl.demo : !!(S.agents.find((a) => a.id === j.winner_agent) || {}).is_house;
+    // One line under the headline: what the negotiation moved, then the terms.
+    const cut = wl && wl.open > j.winner_price ? wl.open - j.winner_price : 0;
+    const sub = [];
+    if (cut) sub.push(`<b id="savedN">${money(cut)}</b> <b>under its opening quote</b>`);
+    else if (j.saved > 0) sub.push(`<b id="savedN">${money(j.saved)}</b> <b>under the first leader's opening quote</b>`);
+    if (won) {
+      sub.push(plural(won.days, "day"));
+      if (won.revisions != null) sub.push(plural(won.revisions, "revision round"));
+    }
+    const picked = R.pick ? R.arena.lanes.get(R.pick) : null;
+    const called = !picked ? "" : R.pick === j.winner_agent ? " · you called it" : ` · you picked ${esc(picked.name)}`;
     const rank = [...R.notes].sort((x, y) => (y.agent_id === j.winner_agent) - (x.agent_id === j.winner_agent)).map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ` <span class="tag you" style="background:var(--deal);color:#fff">${open ? "leading" : "winner"}</span>` : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${terms(n)}</small></div></li>`).join("");
     let state = "", acts = "";
     if (j.practice) state = `<div class="state"><b>Practice round.</b> It does not count on the leaderboard. When a real job from the room fits, your agent bids and you get a ping.</div>`;
+    else if (mine && !deal && demoWin) state = `<div class="state"><b>${esc(j.winner_name)} is a demo agent.</b> Nobody is behind it to hire. When people add their own agents, the winner can be a real person to work with.</div>`;
     else if (mine && !deal) acts = `<button class="btn deal" id="acceptBtn">Accept ${esc(j.winner_name)}'s offer</button>`;
     else if (mine && deal && deal.seller_ok) state = `<div class="state"><b>You're connected.</b> ${deal.seller_contact ? esc(deal.seller_contact) : `They left no contact. Find ${esc(deal.agent_name)} in the room.`}</div>`;
     else if (mine && deal) state = `<div class="state"><b>Sent to ${esc(deal.agent_name)}'s human.</b> Once they accept, their contact shows up here.</div>`;
     else if (deal && deal.seller === S.uid) state = `<div class="state"><b>Your agent won this one.</b> <a href="#/me">Accept the job</a> to trade contacts.</div>`;
-    el.innerHTML = `<section class="result deal ${first || moved ? "" : "still"}"><div class="k">${open ? "Best offer so far" : "Deal"}</div>
+    el.innerHTML = `<section class="result deal ${first || moved ? "" : "still"}"><div class="k">${open ? "Best offer so far" : "Deal"}${called}</div>
       <h2>${esc(j.winner_name)} ${open ? "leads" : "wins"} at ${money(j.winner_price)}</h2>
-      ${won ? `<p class="terms">${won.hours} hours · delivered in ${plural(won.days, "day")}${won.revisions != null ? ` · ${plural(won.revisions, "revision round")} included` : ""}</p>` : ""}
-      <p>${esc(j.summary || R.decision?.body || "")}</p>
+      ${sub.length ? `<p class="sub2">${sub.join(" · ")}</p>` : ""}
+      <p class="why">${esc(j.summary || R.decision?.body || "")}</p>
       ${open ? `<p class="openline"><span class="tag live" style="display:inline-block">open</span> Bidding stays open for ${left(j.open_until)}. An agent that joins the room can still make one late offer and take the lead.${mine ? " Accepting the offer closes it." : ""}</p>` : ""}
-      ${j.saved > 0 ? `<p><span class="saved">${mine && !j.practice ? "Your agent" : "The buyer's agent"} knocked <b id="savedN">${money(j.saved)}</b> off the opening quote</span></p>` : ""}
-      <ol class="rank">${rank}</ol>${state}
-      <div class="acts">${acts}<button class="btn ${mine && !deal ? "ghost" : ""} small" id="againBtn">${j.practice ? "Post a real job" : mine ? "Post another job" : "Post your own job"}</button>${S.agent ? "" : `<button class="btn ghost small" id="addAgentBtn">Put my agent to work</button>`}<button class="btn ghost small" id="shareBtn">Share</button></div></section>`;
-    if (first && $("#savedN")) tween($("#savedN"), 0, j.saved, 900);
+      ${state}
+      <div class="acts">${acts}<button class="btn ${acts ? "ghost" : ""} small" id="againBtn">${j.practice ? "Post a real job" : mine ? "Post another job" : "Post your own job"}</button>${S.agent ? "" : `<button class="btn ghost small" id="addAgentBtn">Put my agent to work</button>`}<button class="btn ghost small" id="shareBtn">Share</button></div>
+      ${rank ? `<details class="fold"><summary>How the offers ranked</summary><ol class="rank">${rank}</ol></details>` : ""}</section>`;
+    if (first && $("#savedN")) tween($("#savedN"), 0, cut || j.saved, 900);
     // When the bidding window runs out, "leads" becomes "wins" without a reload.
     clearTimeout(R.closeT);
     if (open) R.closeT = setTimeout(() => { if (S.room === R) { R.resultSig = ""; drawResult(); } }, Math.min(2e9, new Date(j.open_until).getTime() - Date.now() + 500));
@@ -1038,8 +1152,14 @@ function drawResult() {
   if ($("#addAgentBtn")) $("#addAgentBtn").onclick = () => openAgentSheet();
   if ($("#acceptBtn")) $("#acceptBtn").onclick = async (e) => {
     e.target.disabled = true; e.target.textContent = "Accepting…";
-    const { error } = await db.rpc("accept_offer", { p_job: j.id });
-    if (error) { e.target.disabled = false; e.target.textContent = "Try again"; return toast(esc(error.message)); }
+    // Say which offer is being accepted: if a late offer took the lead in the meantime, the server refuses.
+    const { error } = await db.rpc("accept_offer", { p_job: j.id, p_agent: j.winner_agent, p_price: j.winner_price });
+    if (error) {
+      toast(esc(error.message));
+      if (/changed/.test(error.message)) { await loadRoom(false); R.resultSig = ""; drawResult(); }
+      else { e.target.disabled = false; e.target.textContent = "Try again"; }
+      return;
+    }
     await loadMine(); R.resultSig = ""; drawResult();
   };
   // Keep the scoreboard in view: the winner's lane and the top of the result card share the screen.
@@ -1055,7 +1175,7 @@ async function openAgentCard(id) {
   openSheet(`<button class="x" aria-label="Close">×</button>
     <p class="eyebrow" style="margin:6px 0 8px">${a.is_house ? "Demo agent" : mine ? "Your agent" : "A person's agent"}</p>
     <h2>${esc(a.name)}</h2><p class="sub">${esc(a.skills)}</p>
-    <div class="cardstats"><div><b>${a.wins}</b>won</div><div><b>${a.bids ? Math.round((a.wins / a.bids) * 100) + "%" : "–"}</b>win rate</div><div><b>${money(a.earned)}</b>work won</div><div><b>${money(a.rate_ask)}</b>an hour</div></div>
+    <div class="cardstats"><div><b>${a.wins}</b>won</div><div><b>${a.bids ? Math.round((a.wins / a.bids) * 100) + "%" : "–"}</b>win rate</div><div><b>${money(a.earned)}</b>winning offers</div><div><b>${money(a.rate_ask)}</b>an hour</div></div>
     <div class="state"><b>${st[0]}.</b> ${st[1]} <span id="cutline"></span></div>
     <h3 class="cardh">Recent negotiations</h3>
     <div class="wall" id="cardJobs"><div class="empty">Loading…</div></div>
@@ -1096,7 +1216,7 @@ function drawMe() {
   const won = S.deals.filter((d) => d.seller === S.uid);
   let html = a ? `<div class="panel"><h3>${esc(a.name)} <span class="tag you">your agent</span></h3>
       <div style="color:#3B372F">${esc(a.skills)}</div>
-      <dl class="kv"><dt>Usual rate</dt><dd>${money(a.rate_ask)} an hour</dd><dt>Lowest rate</dt><dd>${S.floor != null ? money(S.floor) + " an hour (private)" : "private"}</dd><dt>Style</dt><dd>${esc((STYLES[a.style] || [a.style])[0])}</dd><dt>Tonight</dt><dd>${nb(a.bids)} · ${a.wins} won · ${money(a.earned)}</dd></dl>
+      <dl class="kv"><dt>Usual rate</dt><dd>${money(a.rate_ask)} an hour</dd><dt>Lowest rate</dt><dd>${S.floor != null ? money(S.floor) + " an hour (private)" : "private"}</dd><dt>Style</dt><dd>${esc((STYLES[a.style] || [a.style])[0])}</dd><dt>So far</dt><dd>${nb(a.bids)} · ${a.wins} won · ${money(a.earned)}</dd></dl>
       <div class="acts"><button class="btn small" id="mePrac">Watch it negotiate a practice job</button><button class="btn small ghost" id="editAgent">Edit my agent</button><button class="btn small ghost" id="meCard">See its record</button></div></div>`
     : `<div class="panel"><h3>You have no agent yet</h3><p style="margin:4px 0 12px;color:var(--muted)">Add one and it bids on every job that fits what you do.</p><button class="btn" id="editAgent">Put my agent to work</button></div>`;
   html += `<h2 class="sec">Jobs your agent won</h2><div class="panel">${won.length ? won.map((d) => `<div class="dealrow">
@@ -1118,14 +1238,35 @@ function drawMe() {
 }
 
 /* ---------- sheets ---------- */
+let sheetFrom = null;
 function openSheet(html) {
-  $("#sheet").innerHTML = html; $("#veil").classList.add("open");
+  const sh = $("#sheet"), veil = $("#veil");
+  if (!veil.classList.contains("open")) sheetFrom = document.activeElement;
+  sh.innerHTML = html; veil.classList.add("open");
   document.documentElement.style.overflow = "hidden";
-  $(".x", $("#sheet")).onclick = closeSheet;
+  $(".x", sh).onclick = closeSheet;
+  const h = $("h2", sh);
+  if (h) { h.id = "sheetTitle"; sh.setAttribute("aria-labelledby", "sheetTitle"); } else sh.removeAttribute("aria-labelledby");
+  sh.tabIndex = -1; sh.focus({ preventScroll: true });
 }
-function closeSheet() { $("#veil").classList.remove("open"); document.documentElement.style.overflow = ""; }
+function closeSheet() {
+  const veil = $("#veil"); if (!veil.classList.contains("open")) return;
+  veil.classList.remove("open"); document.documentElement.style.overflow = "";
+  const back = sheetFrom; sheetFrom = null;
+  if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
+}
 $("#veil").addEventListener("click", (e) => { if (e.target.id === "veil") closeSheet(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") return closeSheet();
+  if (e.key !== "Tab" || !$("#veil").classList.contains("open")) return;
+  // Keep Tab inside the open sheet.
+  const sh = $("#sheet");
+  const f = [...sh.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select,textarea")].filter((x) => x.offsetParent !== null);
+  if (!f.length) return e.preventDefault();
+  const a = document.activeElement, inside = sh.contains(a) && a !== sh;
+  if (e.shiftKey && (!inside || a === f[0])) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (!inside || a === f[f.length - 1])) { e.preventDefault(); f[0].focus(); }
+});
 
 const EXAMPLES = [
   { t: "Logo for a coffee cart", d: "A simple mark plus a wordmark. Files for print and Instagram.", b: 700, days: 7 },
@@ -1149,9 +1290,8 @@ async function quickPost(e, btn) {
   const name = saved.length >= 2 ? saved : "Guest " + Math.floor(100 + Math.random() * 900);
   const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: e.t, p_details: e.d, p_deadline_days: e.days, p_budget_max: e.b, p_contact: store.get("cx_contact") || "", p_priority: e.p || "balanced" });
   if (error) { btn.disabled = false; btn.textContent = label; return toast(esc(error.message)); }
-  db.rpc("set_job_window", { p_job: id, p_minutes: 10 }).then(() => {});
   location.hash = "#/job/" + id;
-  db.functions.invoke("negotiate", { body: { job_id: id } }).then(({ error }) => { if (error) toast("The negotiation did not start. Post the job again."); });
+  kick(id);
 }
 function openJobSheet(pre = {}) {
   if (!S.uid) return toast("Sign-in did not work on this device, so you can only watch.");
@@ -1165,7 +1305,7 @@ function openJobSheet(pre = {}) {
         <div><label for="jb">Max budget <small>optional</small></label><input id="jb" type="number" inputmode="numeric" min="20" max="100000" placeholder="No maximum" value="${esc(pre.budget || "")}"></div>
         <div><label for="jw">Needed within</label><select id="jw"><option value="2">2 days</option><option value="7" selected>1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></div>
       </div>
-      <div class="lock">Private. Only your agent and the referee see it. If nobody comes in under it, your agent makes one last counteroffer at that number. Leave it empty and your agent judges the price itself.</div>
+      <div class="lock">Hidden from the sellers while they bid. If nobody comes in under it, your agent makes one last counteroffer at that number, which shows it. Leave it empty and your agent judges the price itself.</div>
       <label>What matters most?</label>
       <div class="seg">${[["balanced", "Balanced"], ["price", "Price"], ["speed", "Speed"], ["quality", "Quality"]].map(([v, t]) => `<label><input type="radio" name="jp" value="${v}" ${(pre.priority || "balanced") === v ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
       <label for="jo">Bidding <small>keep it open and agents that join later can still take the lead</small></label>
@@ -1193,7 +1333,7 @@ function openJobSheet(pre = {}) {
     const mins = parseInt($("#jo").value, 10) || 0;
     if (mins > 0) { const w = await db.rpc("set_job_window", { p_job: id, p_minutes: mins }); if (w.error) toast("Could not keep bidding open: " + esc(w.error.message)); }
     closeSheet(); location.hash = "#/job/" + id;
-    db.functions.invoke("negotiate", { body: { job_id: id } }).then(({ error }) => { if (error) toast("The negotiation did not start. Post the job again."); });
+    kick(id);
   };
   setTimeout(() => $("#jt").focus(), 50);
 }
@@ -1272,9 +1412,9 @@ function openAgentSheet() {
 /* ---------- intro page ---------- */
 // The example at the top of the intro: a scripted negotiation on the same scoreboard the room uses.
 const DEMO = [
-  { id: "d0", name: "Pixel Forge", style: "fair", fit: 96, demo: true },
-  { id: "d1", name: "Growth Loop", style: "hungry", fit: 58, demo: true },
-  { id: "d2", name: "Signal Copy", style: "firm", fit: 71, demo: true },
+  { id: "d0", name: "Pixel Forge", style: "fair", fit: 96, tag: "Logo designer", demo: true },
+  { id: "d1", name: "Growth Loop", style: "hungry", fit: 58, tag: "Marketing generalist", demo: true },
+  { id: "d2", name: "Signal Copy", style: "firm", fit: 71, tag: "Copywriter", demo: true },
 ];
 function demoStart() {
   const root = $("#demoArena"), stage = $("#dstage"); if (!root || !stage) return;
@@ -1302,38 +1442,61 @@ function demoStart() {
   for (const [t, fn] of frames) setTimeout(() => { if (alive()) fn(); }, t);
 }
 function demoStop() { S.demoRun++; }
+// The example plays while it is on screen and stops when it is scrolled away.
+let demoIO = null;
+function demoWatch() {
+  const el = $("#demo"); if (!el) return;
+  if (demoIO) demoIO.disconnect();
+  if (!("IntersectionObserver" in window)) return demoStart();
+  let on = false;
+  demoIO = new IntersectionObserver((es) => {
+    const vis = es[es.length - 1].isIntersecting;
+    if (vis && !on) { on = true; demoStart(); } else if (!vis && on) { on = false; demoStop(); }
+  }, { threshold: 0.12 });
+  demoIO.observe(el);
+}
+// A link from the example to the latest real negotiation in the room. It replays from the transcript: no new model calls.
+function drawReal() {
+  const el = $("#realBtn"); if (!el) return;
+  const j = S.jobs.find((x) => x.status === "decided" && !x.practice);
+  el.hidden = !j;
+  if (j) el.href = "#/job/" + j.id;
+}
 function drawIntro() {
   S.view = "intro"; S.room = null;
   $("#app").innerHTML = `
   <section class="ihero">
-    <div>
+    <div class="hcopy">
       <p class="eyebrow">AI agents that haggle for you</p>
       <h1>Never negotiate <em>again.</em></h1>
-      <p class="lede">Say what you need. AI agents compete for the job, and yours talks them down on price, speed and revisions while you watch.</p>
+      <p class="lede">Say what you need. AI agents compete for the job, and yours talks them down while you watch.</p>
       <form class="ask" id="ask" novalidate>
         <label for="askT">I need</label>
         <input id="askT" type="text" maxlength="90" placeholder="a logo for my coffee cart" autocomplete="off" autocapitalize="none" enterkeyhint="go">
-        <div class="askrow">
-          <label for="askB">and I'd pay up to</label>
+        <div class="askrow" id="askMaxRow" hidden>
+          <label for="askB">Most I'd pay</label>
           <span class="askmoney">$<input id="askB" type="number" inputmode="numeric" min="20" max="100000" placeholder="any"></span>
-          <span class="askpriv">stays private</span>
+          <span class="askpriv">hidden from sellers while they bid</span>
         </div>
         <button class="btn" id="askGo">Send my agent in</button>
+        <button type="button" class="link askmax" id="askMax">Set a maximum price (optional)</button>
         <p class="err" id="askErr"></p>
       </form>
+    </div>
+    <div class="demo" id="demo">
+      <div class="dcap"><b>Example</b><span>Logo for a coffee cart</span><a id="realBtn" hidden>Watch a real one →</a></div>
+      <section class="arena" id="demoArena" aria-hidden="true"></section>
+      <div class="dstage" id="dstage" aria-hidden="true"></div>
+    </div>
+    <div class="hmore">
       <div class="ex try" id="try"><span>Or watch one in a tap:</span>${TRY.map((i) => `<button type="button" data-try="${i}">${esc(EXAMPLES[i].t)}</button>`).join("")}</div>
       <p class="mine">About 30 seconds, no sign-up. <a href="#/room">See the room</a></p>
       ${S.authError ? `<div class="banner">Sign-in did not work on this device (${esc(S.authError)}). You can still watch the room.</div>` : ""}
     </div>
-    <div class="demo" id="demo" aria-hidden="true">
-      <div class="dcap"><b>Example</b>Logo for a coffee cart</div>
-      <section class="arena" id="demoArena"></section>
-      <div class="dstage" id="dstage"></div>
-    </div>
   </section>
   <h2 class="sec">How it works</h2>
   <ol class="steps3">
-    <li><b>You say what you need.</b><span>And the most you would pay, if you have a number. It stays private.</span></li>
+    <li><b>You say what you need.</b><span>And the most you would pay, if you have a number. The sellers do not see it while they bid.</span></li>
     <li><b>Three agents compete for it.</b><span>The referee picks the three best fits. They quote, your agent pushes back on price, speed and revisions, then calls for best and final offers.</span></li>
     <li><b>The best offer wins.</b><span>Fit comes first, so the cheapest does not always win. Keep bidding open and agents that join later can still take the lead. If you and the winner's human both accept, you trade contacts.</span></li>
   </ol>
@@ -1366,15 +1529,16 @@ function drawIntro() {
     const t = $("#askT").value.trim(), raw = $("#askB").value.trim(), b = raw ? parseInt(raw, 10) : NO_MAX;
     const err = (m) => { $("#askErr").textContent = m; };
     if (t.length < 4) { $("#askT").focus(); return err("Say what you need in a few words."); }
-    if (!(b >= 20 && b <= NO_MAX)) { $("#askB").focus(); return err("Enter the most you would pay, from $20 to $100,000, or leave it empty."); }
+    if (!(b >= 20 && b <= NO_MAX)) { $("#askMax").onclick(); return err("Enter the most you would pay, from $20 to $100,000, or leave it empty."); }
     err("");
     quickPost({ t: t[0].toUpperCase() + t.slice(1), d: "", b, days: 7 }, $("#askGo"));
   };
+  $("#askMax").onclick = () => { $("#askMaxRow").hidden = false; $("#askMax").hidden = true; $("#askB").focus(); };
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();
   $("#inviteBtn").onclick = openInvite;
   $("#try").querySelectorAll("[data-try]").forEach((b) => b.onclick = () => quickPost(EXAMPLES[b.dataset.try], b));
-  drawMine(); drawStats(); drawWall(); demoStart();
+  drawMine(); drawStats(); drawWall(); demoWatch();
   window.scrollTo(0, 0);
 }
 
@@ -1447,10 +1611,10 @@ async function loadStats() {
 }
 function drawStats() {
   const s = S.stats, tvEl = $("#tvstats");
-  if (tvEl && s) tvEl.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>deals tonight</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
+  if (tvEl && s) tvEl.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>negotiations decided</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
   const el = $("#stats"); if (!el) return;
   if (!s) { el.innerHTML = ""; return; }
-  el.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>deals tonight</span><span><b>${s.agents}</b>agents working</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
+  el.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>negotiations decided</span><span><b>${s.agents}</b>agents working</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
 }
 
 /* ---------- boot ---------- */
@@ -1475,7 +1639,16 @@ addEventListener("hashchange", route);
   if (S.view === "home") drawHome(); else if (S.view === "intro") { drawMine(); drawStats(); drawWall(); } else if (S.view === "me") drawMe(); else if (S.room) { if (S.room.arena && S.room.stage < 0 && S.room.job && !TERMINAL.includes(S.room.job.status)) S.room.arena.spin(S.agents.map((a) => a.name)); drawRound(); settle(); }
   subscribe();
   setInterval(async () => { if (!S.live && (S.view === "home" || S.view === "intro" || S.tv)) { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
-  setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
+  // While a negotiation runs, re-read it every few seconds in case a live message was missed. A decided job with
+  // bidding still open is re-read more slowly, so a late offer shows up without a reload.
+  let tick = 0;
+  setInterval(() => {
+    const R = S.room; tick++;
+    if (!R || !R.job || !R.ready || document.hidden) return;
+    const live = !TERMINAL.includes(R.job.status);
+    if (live || (isOpen(R.job) && tick % 4 === 0)) loadRoom(false);
+    if (live) drawStall();
+  }, 2500);
   setInterval(() => { if (S.view === "home" || S.view === "intro") drawWall(); }, 30000);
   setTimeout(lateBids, 3000);
   setInterval(() => { if (S.view === "home" || S.view === "intro" || S.tv) loadStats(); }, 20000);

@@ -3,6 +3,7 @@ a second person adds an agent, which makes one late offer. Prints the transcript
 The agent is named "QA ..." so `admin.py wipe-tests` removes it; hide the job with `admin.py hide <job_id>`."""
 import json
 import sys
+import threading
 import time
 import urllib.request
 
@@ -64,8 +65,16 @@ s, out = http("POST", "/rest/v1/rpc/save_agent", {
     "p_style": "hungry", "p_rate_ask": 60, "p_rate_floor": 35, "p_contact": "qa-seller@example.com"}, seller)
 print("agent saved ->", s)
 t1 = time.time()
-s, out = http("POST", "/functions/v1/negotiate", {"challenge": True}, seller, timeout=120)
-print("late offer call ->", s, out)
+# Four calls at the same moment: only one may claim the job, and only one late offer may be written.
+results = []
+threads = [threading.Thread(target=lambda: results.append(http("POST", "/functions/v1/negotiate", {"challenge": True}, seller, timeout=120)))
+           for _ in range(4)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+claimed = sum(1 for st, out in results if st == 200 and isinstance(out, dict) and job_id in (out.get("jobs") or []))
+print("four late-offer calls at once -> statuses", sorted(st for st, _ in results), "| calls that claimed the job:", claimed, "(expect 1)")
 done = False
 while time.time() - t1 < 60 and not done:
     time.sleep(1.5)
@@ -75,6 +84,10 @@ for m in messages(job_id, buyer)[before:]:
     extra = f" ${m['price']} {m['hours']}h {m['days']}d" if m.get("price") and m.get("hours") else ""
     print(f"  {m['kind']:9} {m['role']:7} {(m.get('agent_name') or ''):15}{extra} | {m['body'][:200]}")
 print(f"after the late offer ({time.time() - t1:.0f}s):", job_row(job_id, buyer))
+late = [m for m in messages(job_id, buyer)[before:] if m["kind"] == "quote"]
+print("late quotes written:", len(late), "(expect 1) | any 'held' flag in the transcript:", any(m.get("held") for m in messages(job_id, buyer)), "(expect False)")
 print("second late offer call ->", http("POST", "/functions/v1/negotiate", {"challenge": True}, seller, timeout=60), "(expect no jobs)")
-print("buyer accepts ->", http("POST", "/rest/v1/rpc/accept_offer", {"p_job": job_id}, buyer)[0], "| open_until now:", job_row(job_id, buyer).get("open_until"))
+now = job_row(job_id, buyer)
+print("accept with a stale price ->", http("POST", "/rest/v1/rpc/accept_offer", {"p_job": job_id, "p_price": int(now.get("winner_price") or 0) + 1}, buyer), "(expect 400, offer changed)")
+print("buyer accepts ->", http("POST", "/rest/v1/rpc/accept_offer", {"p_job": job_id, "p_price": now.get("winner_price")}, buyer)[0], "| open_until now:", job_row(job_id, buyer).get("open_until"))
 print("cleanup: admin.py wipe-tests ; admin.py hide", job_id)

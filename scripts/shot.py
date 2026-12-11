@@ -1,5 +1,5 @@
 """Quick visual check of the live site at phone size. Makes no jobs or agents.
-Usage: shot.py invite | home | tv     (screenshots go to D:\\Code\\tmp\\counteroffer-qa)"""
+Usage: shot.py intro | room | invite | tv     (screenshots go to D:\\Code\\tmp\\counteroffer-qa)"""
 import os
 import sys
 
@@ -35,7 +35,13 @@ with sync_playwright() as p:
         page.screenshot(path=os.path.join(OUT, "tv-3.png"))
     else:
         page.goto(URL, wait_until="networkidle")
-        page.wait_for_selector("#board li", timeout=20000)
+        page.wait_for_selector("#demo .tile", timeout=20000)
+        print("intro:", page.inner_text(".ihero h1").replace("\n", " "), "| steps:", len(page.query_selector_all(".steps3 li")))
+        if what == "room":
+            page.click("a.btn.ghost[href='#/room']")
+            page.wait_for_selector("#board li", timeout=20000)
+            page.wait_for_selector("#wall .row", timeout=20000)
+            print("room:", page.inner_text(".roomh").replace("\n", " "), "| jobs shown:", len(page.query_selector_all("#wall .row")), "| agents shown:", len(page.query_selector_all("#board li")))
         if what == "invite":
             page.click("#inviteBtn")
             page.wait_for_selector(".bigqr svg", timeout=8000)

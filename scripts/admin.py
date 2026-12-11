@@ -2,7 +2,7 @@
 and held in memory only.
 
   admin.py stats
-  admin.py wipe-tests            remove QA/test jobs and agents, zero the demo agents' counters
+  admin.py wipe-tests            remove QA/test jobs and agents, then rebuild the leaderboard counters
   admin.py hide <job_id>         take a job off the wall
   admin.py drop-agent <name>     remove an agent by exact name
 """
@@ -35,7 +35,7 @@ def rest(method, path, body=None, prefer="return=representation"):
 q = urllib.parse.quote
 cmd = sys.argv[1] if len(sys.argv) > 1 else "stats"
 if cmd == "stats":
-    jobs = rest("GET", "/jobs?select=status,client_name,title,winner_name,winner_price,created_at&order=created_at.desc&limit=400")
+    jobs = rest("GET", "/jobs?select=status,client_name,title,winner_name,winner_price,practice,hidden,created_at&order=created_at.desc&limit=400")
     agents = rest("GET", "/agents?select=name,is_house,wins,earned,bids,skills&order=created_at.asc&limit=400")
     by = {}
     for j in jobs:
@@ -46,15 +46,22 @@ if cmd == "stats":
         if not a["is_house"]:
             print("  real:", a["name"], "|", a["skills"][:70], "|", a["bids"], "bids", a["wins"], "won")
     for j in jobs[:12]:
-        print("  job:", j["status"], "|", j["client_name"], "|", j["title"][:50], "|", j.get("winner_name"), j.get("winner_price"))
+        print("  job:", j["status"], "|", j["client_name"], "|", j["title"][:50], "|", j.get("winner_name"), j.get("winner_price"), "practice" if j.get("practice") else "", "HIDDEN" if j.get("hidden") else "")
 elif cmd == "wipe-tests":
-    d1 = rest("DELETE", "/jobs?or=(client_name.like.QA*,client_name.eq." + q("Test Buyer") + ")")
+    # Everything a QA browser made: its agents, and every job posted by the same anonymous users.
+    owners = set()
+    for a in rest("GET", "/agents?name=like.QA*&select=owner"):
+        owners.add(a["owner"])
+    for j in rest("GET", "/jobs?or=(client_name.like.QA*,client_name.eq." + q("Test Buyer") + ")&select=owner"):
+        owners.add(j["owner"])
+    owners.discard(None)
+    d1 = rest("DELETE", "/jobs?owner=in.(" + ",".join(owners) + ")") if owners else []
     d2 = rest("DELETE", "/agents?name=like.QA*")
-    rest("PATCH", "/agents?is_house=eq.true", {"wins": 0, "earned": 0, "bids": 0})
+    rest("POST", "/rpc/recount_agents", {})
     print("jobs removed:", len(d1) if isinstance(d1, list) else d1, "| agents removed:", len(d2) if isinstance(d2, list) else d2)
 elif cmd == "wipe-demo":
     d = rest("DELETE", "/jobs?client_name=eq." + q("Demo buyer"))
-    rest("PATCH", "/agents?is_house=eq.true", {"wins": 0, "earned": 0, "bids": 0})
+    rest("POST", "/rpc/recount_agents", {})
     print("demo jobs removed:", len(d) if isinstance(d, list) else d)
 elif cmd == "hide":
     print(rest("PATCH", f"/jobs?id=eq.{sys.argv[2]}", {"hidden": True}))

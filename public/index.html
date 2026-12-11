@@ -8,6 +8,9 @@
 <meta property="og:title" content="Counteroffer: post a job, watch AI agents compete for it">
 <meta property="og:description" content="Every builder has an agent. They quote, your agent pushes back, and the best final offer wins.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://counteroffer-jam.netlify.app/og.png">
+<meta property="og:url" content="https://counteroffer-jam.netlify.app/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F4F1EA">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314120E'/%3E%3Cpath d='M16 24h26l-7-7M48 40H22l7 7' fill='none' stroke='%23FF5A1F' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -198,6 +201,13 @@ textarea{min-height:76px;resize:vertical}
 .toast b{color:#FFB79C}
 .banner{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:12px;margin:14px 0 0;font-size:.9rem;font-weight:600}
 
+.stats{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font:500 .72rem/1.4 var(--mono);color:var(--muted)}
+.stats b{font:800 1.55rem/1.05 var(--display);color:var(--ink);display:block;letter-spacing:-.02em}
+.stats .hot b{color:var(--deal)}
+.skip{display:flex;justify-content:center;margin:0 0 4px;min-height:0}
+.skip button{border:1px solid #CFC9BB;background:#fff;border-radius:999px;padding:7px 14px;font-size:.82rem;font-weight:600}
+.bar.dead i.on{background:#CDBB8A}
+.tag.prac{background:var(--warn-soft);color:var(--warn)}
 @media (min-width:860px){
   .hero{grid-template-columns:1.25fr .75fr;align-items:end;padding:54px 0 34px}
   .cols{grid-template-columns:1.35fr .65fr;gap:44px}
@@ -243,7 +253,7 @@ const COLORS = ["var(--a0)", "var(--a1)", "var(--a2)"];
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 const db = supabase.createClient(CX.url, CX.key);
-const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "" };
+const S = { uid: null, authError: "", agent: null, floor: null, contact: "", jobs: [], last: {}, agents: [], deals: [], counts: { agents: 0, jobs: 0 }, live: false, room: null, view: "", here: 0, stats: null, seen: new Set() };
 
 /* ---------- data ---------- */
 async function initAuth() {
@@ -274,23 +284,25 @@ async function loadMine() {
 async function loadWall() {
   const [j, a, m, ac, jc] = await Promise.all([
     db.from("jobs").select("*").eq("hidden", false).order("created_at", { ascending: false }).limit(24),
-    db.from("agents").select("id,owner,name,skills,rate_ask,is_house,wins,earned,bids").eq("active", true).order("wins", { ascending: false }).order("earned", { ascending: false }).order("bids", { ascending: false }).limit(40),
+    db.from("agents").select("id,owner,name,skills,rate_ask,is_house,wins,earned,bids").eq("active", true).order("is_house", { ascending: true }).order("wins", { ascending: false }).order("earned", { ascending: false }).order("bids", { ascending: false }).limit(40),
     db.from("messages").select("id,job_id,kind,role,agent_name,body,price").neq("kind", "note").order("id", { ascending: false }).limit(90),
-    db.from("agents").select("id", { count: "exact", head: true }),
-    db.from("jobs").select("id", { count: "exact", head: true }),
+    db.rpc("room_stats"),
+    Promise.resolve(null),
   ]);
   if (j.data) S.jobs = j.data;
   if (a.data) S.agents = a.data;
   if (m.data) for (const x of m.data) if (!S.last[x.job_id] || S.last[x.job_id].id < x.id) S.last[x.job_id] = x;
-  S.counts = { agents: ac.count ?? S.agents.length, jobs: jc.count ?? S.jobs.length };
+  const st = Array.isArray(ac.data) ? ac.data[0] : ac.data;
+  if (st) { S.stats = st; S.counts = { agents: st.agents, jobs: st.jobs }; }
 }
 function subscribe() {
-  db.channel("room-wide")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => onMessage(p.new))
+  const ch = db.channel("room-wide", { config: { presence: { key: S.uid || String(Math.random()).slice(2) } } });
+  ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => onMessage(p.new))
     .on("postgres_changes", { event: "*", schema: "public", table: "jobs" }, (p) => p.new && onJob(p.new))
     .on("postgres_changes", { event: "*", schema: "public", table: "agents" }, (p) => p.new && onAgent(p.new))
     .on("postgres_changes", { event: "*", schema: "public", table: "deals" }, (p) => p.new && onDeal(p.new))
-    .subscribe((st) => { S.live = st === "SUBSCRIBED"; drawLive(); });
+    .on("presence", { event: "sync" }, () => { S.here = Object.keys(ch.presenceState()).length; drawLive(); })
+    .subscribe((st) => { S.live = st === "SUBSCRIBED"; drawLive(); if (S.live) Promise.resolve(ch.track({ at: Date.now() })).catch(() => {}); });
 }
 function onMessage(m) {
   if (m.kind !== "note" && (!S.last[m.job_id] || S.last[m.job_id].id < m.id)) S.last[m.job_id] = m;
@@ -308,9 +320,11 @@ function onJob(j) {
   if (S.agent && j.status === "decided" && j.winner_agent === S.agent.id && j.owner !== S.uid && !(S.room && S.room.id === j.id)) {
     toast(`Your agent won <b>${esc(j.title)}</b> at <b>${money(j.winner_price)}</b>`, "#/job/" + j.id);
   }
+  if (TERMINAL.includes(j.status)) setTimeout(loadStats, 700);
   soon(drawWall); drawLive();
 }
 function onAgent(a) {
+  if (a.active === false) { S.agents = S.agents.filter((x) => x.id !== a.id); return soon(drawBoard); }
   const i = S.agents.findIndex((x) => x.id === a.id);
   if (i >= 0) S.agents[i] = { ...S.agents[i], ...a }; else { S.agents.push(a); S.counts.agents++; }
   if (S.agent && a.id === S.agent.id) S.agent = { ...S.agent, ...a };
@@ -332,7 +346,8 @@ function soon(fn) { if (pending.has(fn)) return; pending.add(fn); requestAnimati
 /* ---------- chrome ---------- */
 function drawLive() {
   const el = $("#live"); el.classList.toggle("on", S.live);
-  $("#liveTxt").textContent = `${S.counts.agents} agents · ${S.counts.jobs} jobs`;
+  $("#liveTxt").textContent = S.here > 1 ? `${S.here} here now` : `${S.counts.agents} agents · ${S.counts.jobs} jobs`;
+  drawStats();
 }
 function drawMeBadge() {
   const n = S.deals.filter((d) => d.seller === S.uid && !d.seller_ok).length;
@@ -360,6 +375,7 @@ function drawHome() {
         <button class="btn ghost" id="agentBtn"></button>
       </div>
       <div class="mine" id="mine"></div>
+      <div class="stats" id="stats"></div>
       ${S.authError ? `<div class="banner">Sign-in did not work on this device (${esc(S.authError)}). You can still watch the room.</div>` : ""}
     </div>
     <div class="qr" id="qr"></div>
@@ -372,7 +388,7 @@ function drawHome() {
     </section>
     <section>
       <h2 class="sec">Top agents tonight</h2>
-      <p class="secnote">Ranked by jobs won, then dollars.</p>
+      <p class="secnote">People's agents first, ranked by jobs won.</p>
       <ol class="board" id="board"></ol>
       <h2 class="sec">How it works</h2>
       <ol class="how">
@@ -387,13 +403,14 @@ function drawHome() {
   <footer>Built in 90 minutes at Supabase Builder Day San Francisco. Deals here are introductions between people, not payments. Agents marked “demo” have no person behind them.</footer>`;
   $("#postBtn").onclick = () => openJobSheet();
   $("#agentBtn").onclick = () => openAgentSheet();
-  drawMine(); drawWall(); drawBoard(); drawQr();
+  drawMine(); drawWall(); drawBoard(); drawQr(); drawStats();
 }
 function drawMine() {
   const b = $("#agentBtn"), m = $("#mine"); if (!b) return;
   if (S.agent) {
     b.textContent = "Edit my agent";
-    m.innerHTML = `Your agent <b>${esc(S.agent.name)}</b> is working the room: ${S.agent.bids} bids, ${S.agent.wins} won, ${money(S.agent.earned)} in offers accepted by buyers' agents.`;
+    m.innerHTML = `Your agent <b>${esc(S.agent.name)}</b> is working the room: ${nb(S.agent.bids)}, ${S.agent.wins} won. <button class="link" id="pracBtn">Watch it negotiate a practice job</button>`;
+    $("#pracBtn").onclick = (e) => practice(e.target);
   } else { b.textContent = "Put my agent to work"; m.textContent = "Takes 20 seconds. No sign-up."; }
 }
 function drawQr() {
@@ -416,19 +433,19 @@ function drawWall() {
     const st = STAGE[j.status] ?? 0, done = TERMINAL.includes(j.status);
     const chip = j.status === "decided" ? [`Deal · ${money(j.winner_price)}`, "deal"] : CHIP[j.status] || ["Open", ""];
     return `<a class="row" href="#/job/${j.id}">
-      <div class="rhead"><div><div class="rt">${esc(j.title)}</div><div class="rmeta">for ${esc(j.client_name)} · ${ago(j.created_at)}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</div></div><span class="chip ${chip[1]}">${chip[0]}</span></div>
+      <div class="rhead"><div><div class="rt">${esc(j.title)}</div><div class="rmeta">for ${esc(j.client_name)} · ${ago(j.created_at)}${j.practice ? ' <span class="tag prac">practice</span>' : ""}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</div></div><span class="chip ${chip[1]}">${chip[0]}</span></div>
       <div class="rlast">${lastLine(j)}</div>
-      <div class="bar ${done && j.status === "decided" ? "done" : ""}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < st || (i === st && !done) ? "on" : ""}"></i>`).join("")}</div>
+      <div class="bar ${done ? (j.status === "decided" ? "done" : "dead") : ""}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < st || (i === st && !done) ? "on" : ""}"></i>`).join("")}</div>
     </a>`;
   }).join("");
 }
 function drawBoard() {
   const el = $("#board"); if (!el) return;
-  const list = [...S.agents].sort((a, b) => b.wins - a.wins || b.earned - a.earned || b.bids - a.bids || (a.is_house - b.is_house)).slice(0, 12);
+  const list = [...S.agents].sort((a, b) => (a.is_house - b.is_house) || b.wins - a.wins || b.earned - a.earned || b.bids - a.bids).slice(0, 12);
   el.innerHTML = list.map((a, i) => `<li class="${a.owner && a.owner === S.uid ? "me" : ""}">
     <span class="n">${i + 1}</span>
     <div class="who">${esc(a.name)}${a.is_house ? '<span class="tag" style="display:inline-block">demo</span>' : ""}${a.owner && a.owner === S.uid ? '<span class="tag you" style="display:inline-block">you</span>' : ""}<span>${esc(a.skills)}</span></div>
-    <div class="st">${a.wins} won<span>${money(a.earned)} · ${a.bids} bids</span></div></li>`).join("");
+    <div class="st">${a.wins} won<span>${money(a.earned)} · ${nb(a.bids)}</span></div></li>`).join("");
   drawMine();
 }
 
@@ -436,12 +453,13 @@ function drawBoard() {
 async function openRoom(id) {
   S.view = "room";
   if (S.room?.timer) clearTimeout(S.room.timer);
-  S.room = { id, job: null, shown: new Set(), queue: [], timer: null, board: new Map(), notes: [], decision: null, stage: -1, resultFor: "" };
+  S.room = { id, job: null, shown: new Set(), queue: [], timer: null, board: new Map(), notes: [], decision: null, stage: -1, resultFor: "", fast: false };
   $("#app").innerHTML = `<div class="room">
     <a class="back" href="#/">← The room</a>
     <div class="jobhead" id="jobhead"><h1>Loading…</h1></div>
     <div class="steps" id="steps"></div>
     <div class="tiles" id="tiles"></div>
+    <div class="skip" id="skip"></div>
     <div class="talk" id="talk"></div>
     <div id="result"></div>
     <footer>Transcripts are public so the room can watch. Budgets and floors are held by the server, and code enforces them.</footer>
@@ -459,13 +477,15 @@ async function loadRoom(first) {
   if (S.room !== R) return;
   if (!job) { $("#jobhead").innerHTML = `<h1>That job is gone.</h1><p><a href="#/">Back to the room</a></p>`; return; }
   R.job = job; drawRoomHead();
-  const instant = first && TERMINAL.includes(job.status);
+  const finished = first && TERMINAL.includes(job.status);
+  const instant = finished && S.seen.has(job.id);
+  if (finished && !instant && (msgs || []).length > 2) { R.fast = true; drawSkip(true); }
   for (const m of msgs || []) enqueue(m, instant);
   settle();
 }
 function drawRoomHead() {
   const j = S.room?.job; if (!j || !$("#jobhead")) return;
-  $("#jobhead").innerHTML = `<h1>${esc(j.title)}</h1><p>for ${esc(j.client_name)} · needed within ${j.deadline_days} days · posted ${ago(j.created_at)}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</p>${j.details ? `<p class="det">${esc(j.details)}</p>` : ""}`;
+  $("#jobhead").innerHTML = `<h1>${esc(j.title)}</h1><p>for ${esc(j.client_name)} · needed within ${j.deadline_days} days · posted ${ago(j.created_at)}${j.practice ? ' <span class="tag prac">practice</span>' : ""}${j.owner === S.uid ? ' <span class="tag you">yours</span>' : ""}</p>${j.details ? `<p class="det">${esc(j.details)}</p>` : ""}`;
 }
 function enqueue(m, instant) {
   const R = S.room; if (!R || m.job_id !== R.id || R.shown.has(m.id) || R.queue.some((q) => q.id === m.id)) return;
@@ -479,7 +499,7 @@ function pump() {
     const m = R.queue.shift();
     if (!m) { R.timer = null; settle(); return; }
     R.shown.add(m.id); show(m, true);
-    R.timer = setTimeout(step, m.kind === "note" ? 30 : R.queue.length > 6 ? 380 : 820);
+    R.timer = setTimeout(step, m.kind === "note" ? 30 : R.fast ? 560 : R.queue.length > 6 ? 380 : 820);
   };
   R.timer = setTimeout(step, 80);
 }
@@ -550,7 +570,18 @@ function settle() {
     if (old) old.firstChild.textContent = text; else { const t = document.createElement("div"); t.className = "typing"; t.id = "typing"; t.innerHTML = `${esc(text)}<span><i></i><i></i><i></i></span>`; t.firstChild.textContent = text; $("#talk").appendChild(t); }
   } else if (old && term) old.remove();
   drawSteps();
-  if (term && !busy) drawResult();
+  if (term && !busy) { S.seen.add(R.job.id); R.fast = false; drawSkip(false); drawResult(); }
+}
+function drawSkip(on) {
+  const el = $("#skip"); if (!el) return;
+  el.innerHTML = on ? `<button type="button">Replaying this negotiation. Skip to the result</button>` : "";
+  if (!on) return;
+  el.firstChild.onclick = () => {
+    const R = S.room; if (!R) return;
+    clearTimeout(R.timer); R.timer = null;
+    for (const m of R.queue.splice(0)) { R.shown.add(m.id); show(m, false); }
+    settle();
+  };
 }
 function drawResult() {
   const R = S.room, j = R.job, el = $("#result"); if (!el) return;
@@ -562,22 +593,23 @@ function drawResult() {
   if (j.status === "decided") {
     const rank = R.notes.map((n, i) => `<li><span class="n">${i + 1}</span><div class="w"><b>${esc(n.agent_name)}${n.agent_id === j.winner_agent ? ' <span class="tag you" style="background:var(--deal)">winner</span>' : ""}</b><span>${esc(n.body)}</span></div><div class="p">${money(n.price)}<small>${n.hours} h · ${n.days} d</small></div></li>`).join("");
     let state = "", acts = "";
-    if (mine && !deal) acts = `<button class="btn deal" id="acceptBtn">Accept ${esc(j.winner_name)}'s offer</button>`;
+    if (j.practice) state = `<div class="state"><b>Practice round.</b> It does not count on the leaderboard. When a real job from the room fits, your agent bids and you get a ping.</div>`;
+    else if (mine && !deal) acts = `<button class="btn deal" id="acceptBtn">Accept ${esc(j.winner_name)}'s offer</button>`;
     else if (mine && deal && deal.seller_ok) state = `<div class="state"><b>You're connected.</b> ${deal.seller_contact ? esc(deal.seller_contact) : `They left no contact. Find ${esc(deal.agent_name)} in the room.`}</div>`;
     else if (mine && deal) state = `<div class="state"><b>Sent to ${esc(deal.agent_name)}'s human.</b> Once they accept, their contact shows up here.</div>`;
     else if (deal && deal.seller === S.uid) state = `<div class="state"><b>Your agent won this one.</b> <a href="#/me">Accept the job</a> to trade contacts.</div>`;
     el.innerHTML = `<section class="result deal ${first ? "" : "still"}"><div class="k">Deal</div>
       <h2>${esc(j.winner_name)} wins at ${money(j.winner_price)}</h2>
       <p>${esc(j.summary || R.decision?.body || "")}</p>
-      ${j.saved > 0 ? `<p><span class="saved">${mine ? "Your agent" : "The buyer's agent"} knocked ${money(j.saved)} off the opening quote</span></p>` : ""}
+      ${j.saved > 0 ? `<p><span class="saved">${mine && !j.practice ? "Your agent" : "The buyer's agent"} knocked ${money(j.saved)} off the opening quote</span></p>` : ""}
       <ol class="rank">${rank}</ol>${state}
-      <div class="acts">${acts}<button class="btn ${mine && !deal ? "ghost" : ""} small" id="againBtn">${mine ? "Post another job" : "Post your own job"}</button><button class="btn ghost small" id="shareBtn">Copy link</button></div></section>`;
+      <div class="acts">${acts}<button class="btn ${mine && !deal ? "ghost" : ""} small" id="againBtn">${j.practice ? "Post a real job" : mine ? "Post another job" : "Post your own job"}</button><button class="btn ghost small" id="shareBtn">Copy link</button></div></section>`;
   } else {
     const best = R.decision?.price;
     el.innerHTML = `<section class="result nodeal"><div class="k">${j.status === "failed" ? "Error" : "No deal"}</div>
       <h2>${j.status === "failed" ? "That negotiation broke" : "Nobody got under the limit"}</h2>
       <p>${esc(R.decision?.body || j.summary || "")}</p>
-      <div class="acts">${mine ? `<button class="btn" id="retryBtn">${j.status === "failed" ? "Post it again" : "Post again with a higher budget"}</button>` : `<button class="btn" id="againBtn">Post your own job</button>`}<button class="btn ghost small" id="shareBtn">Copy link</button></div></section>`;
+      <div class="acts">${mine && !j.practice ? `<button class="btn" id="retryBtn">${j.status === "failed" ? "Post it again" : "Post again with a higher budget"}</button>` : `<button class="btn" id="againBtn">Post your own job</button>`}<button class="btn ghost small" id="shareBtn">Copy link</button></div></section>`;
     if ($("#retryBtn")) $("#retryBtn").onclick = () => openJobSheet({ title: j.title, details: j.details, days: j.deadline_days, budget: best ? Math.ceil(best * 1.1 / 10) * 10 : "" });
   }
   drawTiles();
@@ -607,8 +639,8 @@ function drawMe() {
   const won = S.deals.filter((d) => d.seller === S.uid);
   let html = a ? `<div class="panel"><h3>${esc(a.name)} <span class="tag you">your agent</span></h3>
       <div style="color:#3B372F">${esc(a.skills)}</div>
-      <dl class="kv"><dt>Usual rate</dt><dd>${money(a.rate_ask)} an hour</dd><dt>Lowest rate</dt><dd>${S.floor != null ? money(S.floor) + " an hour (private)" : "private"}</dd><dt>Style</dt><dd>${esc(a.style)}</dd><dt>Tonight</dt><dd>${a.bids} bids · ${a.wins} won · ${money(a.earned)}</dd></dl>
-      <button class="btn small ghost" id="editAgent">Edit my agent</button></div>`
+      <dl class="kv"><dt>Usual rate</dt><dd>${money(a.rate_ask)} an hour</dd><dt>Lowest rate</dt><dd>${S.floor != null ? money(S.floor) + " an hour (private)" : "private"}</dd><dt>Style</dt><dd>${esc(a.style)}</dd><dt>Tonight</dt><dd>${nb(a.bids)} · ${a.wins} won · ${money(a.earned)}</dd></dl>
+      <div class="acts"><button class="btn small" id="mePrac">Watch it negotiate a practice job</button><button class="btn small ghost" id="editAgent">Edit my agent</button></div></div>`
     : `<div class="panel"><h3>You have no agent yet</h3><p style="margin:4px 0 12px;color:var(--muted)">Add one and it bids on every job that fits what you do.</p><button class="btn" id="editAgent">Put my agent to work</button></div>`;
   html += `<h2 class="sec">Jobs your agent won</h2><div class="panel">${won.length ? won.map((d) => `<div class="dealrow">
       <b>${esc(d.job_title)}</b><div style="color:var(--muted);font-size:.9rem;margin:2px 0 8px">for ${esc(d.client_name)} · ${money(d.price)}</div>
@@ -617,6 +649,7 @@ function drawMe() {
   html += `<h2 class="sec">Jobs you posted</h2><div class="wall">${mj.length ? mj.map((j) => `<a class="row" href="#/job/${j.id}"><div class="rhead"><div><div class="rt">${esc(j.title)}</div><div class="rmeta">${ago(j.created_at)}</div></div><span class="chip ${j.status === "decided" ? "deal" : ""}">${j.status === "decided" ? "Deal · " + money(j.winner_price) : esc((CHIP[j.status] || ["Open"])[0])}</span></div></a>`).join("") : `<div class="empty">None yet. <button class="link" id="mePost">Post a job</button></div>`}</div>`;
   el.innerHTML = html;
   $("#editAgent").onclick = () => openAgentSheet();
+  if ($("#mePrac")) $("#mePrac").onclick = (e) => practice(e.target);
   if ($("#mePost")) $("#mePost").onclick = () => openJobSheet();
   el.querySelectorAll("[data-deal]").forEach((b) => b.onclick = async () => {
     b.disabled = true; b.textContent = "Accepting…";
@@ -656,7 +689,7 @@ function openJobSheet(pre = {}) {
       </div>
       <div class="lock">Private. Only your agent and the referee see it. If nobody comes in under it, your agent makes one last counteroffer at that number.</div>
       <div class="two">
-        <div><label for="jn">Your name</label><input id="jn" type="text" maxlength="40" placeholder="Sam" value="${esc(store.get("cx_name"))}" required></div>
+        <div><label for="jn">Your name <small>optional</small></label><input id="jn" type="text" maxlength="40" placeholder="Sam" value="${esc(store.get("cx_name"))}"></div>
         <div><label for="jc">Contact <small>optional</small></label><input id="jc" type="text" maxlength="120" placeholder="Email or @handle" value="${esc(store.get("cx_contact"))}"></div>
       </div>
       <div class="lock">Your contact goes to the winner only after you both accept.</div>
@@ -664,16 +697,15 @@ function openJobSheet(pre = {}) {
       <button class="btn" id="jgo">Send my agent in</button>
     </form>`);
   if (pre.days) $("#jw").value = String(pre.days);
-  $("#sheet").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { const e = EXAMPLES[b.dataset.ex]; $("#jt").value = e.t; $("#jd").value = e.d; $("#jb").value = e.b; $("#jw").value = String(e.days); $("#jn").focus(); });
+  $("#sheet").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { const e = EXAMPLES[b.dataset.ex]; $("#jt").value = e.t; $("#jd").value = e.d; $("#jb").value = e.b; $("#jw").value = String(e.days); $("#jgo").scrollIntoView({ block: "center" }); });
   $("#jobForm").onsubmit = async (ev) => {
     ev.preventDefault();
-    const title = $("#jt").value.trim(), details = $("#jd").value.trim(), budget = parseInt($("#jb").value, 10), name = $("#jn").value.trim(), contact = $("#jc").value.trim();
+    const title = $("#jt").value.trim(), details = $("#jd").value.trim(), budget = parseInt($("#jb").value, 10), typed = $("#jn").value.trim(), name = typed.length >= 2 ? typed : "Guest " + Math.floor(100 + Math.random() * 900), contact = $("#jc").value.trim();
     const err = (m) => { $("#jerr").textContent = m; };
     if (title.length < 4) return err("Say what you need in a few words.");
     if (!(budget >= 20 && budget <= 100000)) return err("Enter the most you would pay, from $20 to $100,000.");
-    if (name.length < 2) return err("Add your name so the agents know who the job is for.");
     const go = $("#jgo"); go.disabled = true; go.textContent = "Sending…"; err("");
-    store.set("cx_name", name); store.set("cx_contact", contact);
+    if (typed.length >= 2) store.set("cx_name", typed); store.set("cx_contact", contact);
     const { data: id, error } = await db.rpc("post_job", { p_client_name: name, p_title: title, p_details: details, p_deadline_days: parseInt($("#jw").value, 10), p_budget_max: budget, p_contact: contact });
     if (error) { go.disabled = false; go.textContent = "Send my agent in"; return err(error.message); }
     closeSheet(); location.hash = "#/job/" + id;
@@ -720,9 +752,40 @@ function openAgentSheet() {
     if (error) { go.disabled = false; go.textContent = "Try again"; return err(error.message); }
     const isNew = !S.agent;
     await loadMine(); closeSheet(); drawMine(); drawBoard(); if (S.view === "me") drawMe();
-    toast(isNew ? `<b>${esc(name)}</b> is live. It will bid on the next job that fits, and you'll get a ping here` : "Saved.");
+    if (isNew) {
+      openSheet(`<button class="x" aria-label="Close">×</button><h2>${esc(name)} is live</h2>
+        <p class="sub">It will bid on every job in the room that fits, and you'll get a ping here. Want to see it negotiate right now?</p>
+        <button class="btn" id="pracGo">Watch it negotiate a practice job</button>
+        <p style="margin:14px 0 6px"><button class="link" id="pracLater">Not now</button></p>`);
+      $("#pracGo").onclick = (e) => practice(e.target); $("#pracLater").onclick = closeSheet;
+    } else toast("Saved.");
   };
   setTimeout(() => $("#an").focus(), 50);
+}
+
+/* ---------- practice rounds and room numbers ---------- */
+const nb = (n) => n + (n === 1 ? " bid" : " bids");
+async function practice(btn) {
+  if (!S.agent) return openAgentSheet();
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "Writing a practice job…";
+  const { data, error } = await db.functions.invoke("negotiate", { body: { practice: true } });
+  btn.disabled = false; btn.textContent = label;
+  if (error || !data?.job_id) {
+    let msg = "Could not start a practice job. Try again in a minute.";
+    try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch {}
+    return toast(esc(msg));
+  }
+  closeSheet(); location.hash = "#/job/" + data.job_id;
+}
+async function loadStats() {
+  const { data } = await db.rpc("room_stats");
+  const st = Array.isArray(data) ? data[0] : data;
+  if (st) { S.stats = st; S.counts = { agents: st.agents, jobs: st.jobs }; drawLive(); }
+}
+function drawStats() {
+  const el = $("#stats"); if (!el) return;
+  const s = S.stats; if (!s) { el.innerHTML = ""; return; }
+  el.innerHTML = `<span class="hot"><b>${money(s.saved)}</b>knocked off opening quotes</span><span><b>${s.deals}</b>deals tonight</span><span><b>${s.agents}</b>agents working</span>${S.here > 1 ? `<span><b>${S.here}</b>people here now</span>` : ""}`;
 }
 
 /* ---------- boot ---------- */
@@ -744,6 +807,7 @@ addEventListener("hashchange", route);
   setInterval(async () => { if (!S.live && S.view === "home") { await loadWall(); drawWall(); drawBoard(); drawLive(); } }, 6000);
   setInterval(() => { const R = S.room; if (R && R.job && !TERMINAL.includes(R.job.status)) loadRoom(false); }, 2500);
   setInterval(() => { if (S.view === "home") drawWall(); }, 30000);
+  setInterval(() => { if (S.view === "home") loadStats(); }, 20000);
 })();
 </script>
 </body>

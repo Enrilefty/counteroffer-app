@@ -1,0 +1,18 @@
+project_id = "xdfnneluaayryurnmipw"
+
+[auth]
+enabled = true
+site_url = "https://counteroffer-jam.netlify.app"
+additional_redirect_urls = ["https://counteroffer-jam.netlify.app"]
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+# A whole venue shares one Wi-Fi address, so the default of 30 anonymous
+# sign-ins an hour per address would lock most of the room out.
+[auth.rate_limit]
+anonymous_users = 20000
+sign_in_sign_ups = 20000
+token_refresh = 20000
+
+[functions.negotiate]
+verify_jwt = false

@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.local
+.netlify
+supabase/.temp
+supabase/.branches
+*.log
+.env.*
+public-keys.json
+scripts/_inline.js
+__pycache__
